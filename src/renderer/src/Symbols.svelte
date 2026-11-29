@@ -37,22 +37,34 @@
 </script>
 
 <div class="symbols" role="region" aria-label="Symbols">
-  <div class="symbols-tabs" role="tablist">
+  <div class="symbols-header">
+  <div class="symbols-tabs" role="tablist" aria-label="Symbol categories">
     {#each CATEGORIES as name (name)}
       <button
         role="tab"
+        id={'symbols-tab-' + name}
+        aria-controls="symbols-panel"
+        tabindex={category === name ? 0 : -1}
+        onkeydown={(event) => {
+          const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+          if (!offset) return
+          event.preventDefault()
+          const next = CATEGORIES[(CATEGORIES.indexOf(name) + offset + CATEGORIES.length) % CATEGORIES.length]
+          select(next)
+          document.getElementById('symbols-tab-' + next)?.focus()
+        }}
         aria-selected={category === name}
         class:active={category === name}
         onmousedown={(event) => event.preventDefault()}
         onclick={() => select(name)}>{name}</button
       >
     {/each}
-    <span class="spacer"></span>
-    <button class="close" aria-label="Close symbols" title="Close (⌘⇧P)" onmousedown={(e) => e.preventDefault()} onclick={onClose}
+  </div>
+    <button class="bar-button symbols-close" aria-label="Close symbols" title="Close (⌘⇧P)" onmousedown={(e) => e.preventDefault()} onclick={onClose}
       >×</button
     >
   </div>
-  <div class="symbols-grid" role="tabpanel">
+  <div class="symbols-grid" role="tabpanel" id="symbols-panel" aria-labelledby={'symbols-tab-' + category}>
     {#each visible as tile (tile.entry.label + tile.entry.insert)}
       <button
         class="tile"

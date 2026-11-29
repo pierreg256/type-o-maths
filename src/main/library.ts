@@ -5,6 +5,7 @@
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { LibraryNode, SearchResult } from '@shared/api'
+import { ImageError, moveExerciseImages } from './images'
 
 const MARKDOWN = /\.(md|markdown)$/i
 /** Folders that never hold exercises. `images` holds the pictures of the exercises next to it. */
@@ -41,7 +42,9 @@ export async function readTree(root: string): Promise<LibraryNode> {
         if (HIDDEN_FOLDERS.has(entry.name)) continue
         folders.push({ name: entry.name, path, kind: 'folder', children: await walk(path) })
       } else if (entry.isFile() && MARKDOWN.test(entry.name)) {
-        files.push({ name: entry.name.replace(MARKDOWN, ''), path, kind: 'file' })
+        const content = await readFile(path, 'utf8').catch(() => '')
+        const title = titleOf(content)
+        files.push({ name: entry.name.replace(MARKDOWN, ''), path, kind: 'file', ...(title ? { title } : {}) })
       }
     }
     folders.sort((a, b) => compare(a.name, b.name))
@@ -130,6 +133,14 @@ export async function moveEntry(path: string, targetFolder: string): Promise<str
   const target = join(targetFolder, basename(path))
   if (target === path) return path
   if (await exists(target)) throw new LibraryError(`"${basename(path)}" already exists in ${basename(targetFolder)}.`)
+  if (MARKDOWN.test(path)) {
+    try {
+      await moveExerciseImages(path, targetFolder)
+    } catch (err) {
+      if (err instanceof ImageError) throw new LibraryError(err.message)
+      throw err
+    }
+  }
   await rename(path, target)
   return target
 }

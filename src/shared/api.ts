@@ -14,6 +14,7 @@ export type MenuCommand =
   | 'insert-inline-math'
   | 'insert-display-math'
   | 'insert-numbered-equation'
+  | 'insert-image'
   | 'toggle-symbols'
   | 'toggle-library'
   | 'choose-library'
@@ -31,6 +32,7 @@ export interface LibraryNode {
   name: string
   path: string
   kind: 'folder' | 'file'
+  title?: string
   children?: LibraryNode[]
 }
 
@@ -71,6 +73,8 @@ export interface UpdateInfo {
 export interface PrintJob {
   source: string
   layers: ConfigLayerData[]
+  /** The exercise's file, to find its images (null when unsaved). */
+  documentPath: string | null
 }
 
 export type DiscardChoice = 'save' | 'discard' | 'cancel'
@@ -93,6 +97,8 @@ export interface TypeOMathsApi {
   closeConfirmed(): void
   /** `typeomaths.yaml` files that apply to a document, from the outermost folder inwards. */
   loadConfig(path: string | null): Promise<ConfigLayerData[]>
+  /** Shows the last exported PDF in Finder / Explorer. */
+  revealExportedPdf(): void
   /** Asks where to save, renders the PDF and opens it. Resolves to the PDF path, or null when cancelled. */
   exportPdf(source: string, documentPath: string | null): Promise<string | null>
   /** Print window only: the document to render. */
@@ -132,6 +138,10 @@ export interface TypeOMathsApi {
   openUpdatePage(): Promise<void>
   onUpdateAvailable(callback: (info: UpdateInfo) => void): void
   onUpdateProgress(callback: (progress: { received: number; total: number }) => void): void
-    onMenuCommand(callback: (command: MenuCommand) => void): void
+    /** Stores image bytes in `images/` next to the exercise; resolves to the Markdown path. */
+  saveImage(documentPath: string, bytes: Uint8Array, type: string, name: string | null): Promise<string>
+  /** Asks for image files and copies them next to the exercise; resolves to their Markdown paths. */
+  chooseImages(documentPath: string): Promise<string[]>
+  onMenuCommand(callback: (command: MenuCommand) => void): void
   onBeforeClose(callback: () => void): void
 }

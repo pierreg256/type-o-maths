@@ -5,64 +5,64 @@
   --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --code-font: 'SF Mono', ui-monospace, Menlo, Consolas, 'Cascadia Mono', monospace;
 
-  --bg: #f4f4f2;
-  --editor-bg: #fcfcfb;
-  --editor-fg: #24262b;
-  --muted: #7a7d85;
-  --faint: #a9abb1;
-  --border: #e2e2de;
-  --divider-hover: #c9c9c3;
-  --active-line: #f1f1ee;
-  --selection: #cfe0fb;
-  --cursor: #24262b;
-  --accent: #2f5fbf;
+  --bg: #eceaf1;
+  --editor-bg: #faf9fc;
+  --editor-fg: #252333;
+  --muted: #575368;
+  --faint: #655d79;
+  --border: #d3cddd;
+  --divider-hover: #827694;
+  --selection: #e8ddfb;
+  --cursor: #252333;
+  --accent: #55339a;
+  --on-accent: #ffffff;
 
-  --md-heading: #1d2a44;
-  --md-mark: #a0a4ad;
-  --md-link: #2f5fbf;
-  --md-quote: #6b6f78;
-  --math-bg: #eef3fb;
-  --math-fg: #22457f;
-  --math-cmd: #8a3fb3;
-  --math-delim: #8ea4c8;
+  --md-heading: #32234b;
+  --md-mark: #675b7c;
+  --md-link: #55339a;
+  --md-quote: #575368;
+  --math-bg: #f0eafa;
+  --math-fg: #3e2c61;
+  --math-cmd: #55339a;
+  --math-delim: #625176;
 
-  --preview-bg: #e9e9e6;
+  --preview-bg: #dddce6;
   --page-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.06);
 
-  --status-ok: #4f8a57;
-  --status-warn: #b07d1a;
-  --status-error: #c0392b;
+  --status-ok: #32613f;
+  --status-warn: #775019;
+  --status-error: #a52b35;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b1c1f;
-    --editor-bg: #1f2023;
-    --editor-fg: #d9dadd;
-    --muted: #8b8e96;
-    --faint: #5c5f66;
-    --border: #2e3034;
-    --divider-hover: #45484e;
-    --active-line: #26272b;
-    --selection: #2f4a73;
-    --cursor: #e8e8ea;
-    --accent: #7aa2f0;
+    --bg: #22202c;
+    --editor-bg: #191820;
+    --editor-fg: #f0edf7;
+    --muted: #b9b2cd;
+    --faint: #ada3c2;
+    --border: #494359;
+    --divider-hover: #8d81a5;
+    --selection: #423263;
+    --cursor: #f0edf7;
+    --accent: #c5acff;
+    --on-accent: #191820;
 
-    --md-heading: #e9ecf2;
-    --md-mark: #6a6e77;
-    --md-link: #7aa2f0;
-    --md-quote: #9a9ea7;
-    --math-bg: #23293a;
-    --math-fg: #a9c3f2;
-    --math-cmd: #d39af0;
-    --math-delim: #5d6f92;
+    --md-heading: #f0edf7;
+    --md-mark: #b9b2cd;
+    --md-link: #c5acff;
+    --md-quote: #b9b2cd;
+    --math-bg: #2e2543;
+    --math-fg: #e3d8f8;
+    --math-cmd: #c5acff;
+    --math-delim: #c1b2d9;
 
-    --preview-bg: #151618;
+    --preview-bg: #302d40;
     --page-shadow: 0 1px 3px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.35);
 
-    --status-ok: #7dbb85;
-    --status-warn: #e0b45a;
-    --status-error: #ec7063;
+    --status-ok: #9bd5a4;
+    --status-warn: #efc680;
+    --status-error: #ffa1a5;
   }
 }
 
@@ -245,7 +245,7 @@ main {
 
 .cm-scroller {
   font-family: var(--code-font);
-  line-height: 1.65;
+  line-height: 22px;
 }
 
 .cm-editor .cm-content {
@@ -258,8 +258,9 @@ main {
   padding: 0 32px;
 }
 
-.cm-activeLine {
-  background: var(--active-line);
+.cm-editor .cm-line.cm-activeLine {
+  background: transparent;
+  box-shadow: inset 2px 0 var(--accent);
 }
 
 .cm-cursor {
@@ -704,7 +705,7 @@ main {
   border: 1px solid var(--accent);
   border-radius: 6px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
   font: inherit;
   cursor: pointer;
 }
@@ -804,7 +805,7 @@ main {
 .bar-button.update-button {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -921,10 +922,70 @@ main {
 .modal-actions .primary {
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .modal-actions button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.divider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.symbols-header {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.symbols-header .symbols-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 0;
+}
+
+.symbols-close {
+  flex: none;
+  margin: 0 6px;
+}
+
+.quick-close {
+  margin: 6px 10px;
+  align-self: flex-start;
+}
+
+.operation-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  background: var(--bg);
+}
+
+.export-review::backdrop {
+  background: rgb(0 0 0 / 0.25);
+}
+
+.library-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+dialog.modal:not([open]) {
+  display: none;
+}
+
+dialog.modal {
+  width: min(520px, calc(100% - 32px));
+  overflow: auto;
 }

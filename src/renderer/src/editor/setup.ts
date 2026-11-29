@@ -116,6 +116,12 @@ const markdownHighlight = HighlightStyle.define([
 
 export interface EditorCallbacks {
   onChange(text: string): void
+  /** Image files pasted or dropped; `pos` is where they were dropped (null: at the cursor). */
+  onImages(files: File[], pos: number | null, pasted: boolean): void
+}
+
+function imageFiles(list: FileList | null | undefined): File[] {
+  return [...(list ?? [])].filter((file) => file.type.startsWith('image/'))
 }
 
 export function editorExtensions(callbacks: EditorCallbacks): Extension[] {
@@ -139,6 +145,22 @@ export function editorExtensions(callbacks: EditorCallbacks): Extension[] {
     EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onChange(update.state.doc.toString())
+    }),
+    EditorView.domEventHandlers({
+      paste: (event) => {
+        const files = imageFiles(event.clipboardData?.files)
+        if (files.length === 0) return false
+        event.preventDefault()
+        callbacks.onImages(files, null, true)
+        return true
+      },
+      drop: (event, view) => {
+        const files = imageFiles(event.dataTransfer?.files)
+        if (files.length === 0) return false
+        event.preventDefault()
+        callbacks.onImages(files, view.posAtCoords({ x: event.clientX, y: event.clientY }), false)
+        return true
+      }
     })
   ]
 }

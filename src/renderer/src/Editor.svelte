@@ -9,14 +9,15 @@
   interface Props {
     onChange: (text: string) => void
     onScroll: () => void
+    onImages: (files: File[], pos: number | null, pasted: boolean) => void
   }
-  let { onChange, onScroll }: Props = $props()
+  let { onChange, onScroll, onImages }: Props = $props()
 
   let host: HTMLDivElement
   let view: EditorView | undefined
 
   function createState(doc: string): EditorState {
-    return EditorState.create({ doc, extensions: editorExtensions({ onChange: (text) => onChange(text) }) })
+    return EditorState.create({ doc, extensions: editorExtensions({ onChange: (text) => onChange(text), onImages: (files, pos, pasted) => onImages(files, pos, pasted) }) })
   }
 
   /** Replaces the whole document (new file opened). Resets undo history. */
@@ -36,6 +37,32 @@
 
   export function insertLatex(entry: LatexEntry): void {
     if (view) insertEntry(view, entry)
+  }
+
+  /**
+   * Inserts images, each on its own line, at `pos` (or the cursor). The cursor goes between
+   * the brackets of the first one, ready for a caption.
+   */
+  export function insertImages(paths: string[], pos: number | null): void {
+    if (!view || paths.length === 0) return
+    const at = pos ?? view.state.selection.main.head
+    const line = view.state.doc.lineAt(at)
+    const before = line.text.slice(0, at - line.from).trim() === '' ? (line.number > 1 && view.state.doc.line(line.number - 1).text.trim() !== '' ? '\n' : '') : '\n\n'
+    const after = line.text.slice(at - line.from).trim() === '' ? '\n' : '\n\n'
+    const text = before + paths.map((path) => `![](${path})`).join('\n\n') + after
+    view.dispatch({
+      changes: { from: at, insert: text },
+      selection: { anchor: at + before.length + 2 },
+      scrollIntoView: true
+    })
+    view.focus()
+  }
+
+  export function selectLine(index: number): void {
+    if (!view) return
+    const line = view.state.doc.line(Math.min(view.state.doc.lines, index + 1))
+    view.dispatch({ selection: { anchor: line.from, head: line.to }, scrollIntoView: true })
+    view.focus()
   }
 
   export function focus(): void {

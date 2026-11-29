@@ -53,10 +53,10 @@ test('opens exercises from the chapter tree', async () => {
   await expect(page.locator('.library-name')).toHaveText('Physics')
   await row('Mechanics').click()
   await expect(page.locator('.library .row.file')).toHaveCount(9)
-  await row('Exercise 9').click()
+  await row('Simple pendulum').click()
   await expect(page.locator('.tom-title')).toHaveText('Simple pendulum')
   await expect(page.locator('.statusbar .file')).toHaveText('Exercise 9.md')
-  await expect(row('Exercise 9')).toHaveClass(/active/)
+  await expect(row('Simple pendulum')).toHaveClass(/active/)
   await page.screenshot({ path: 'test-results/library.png' }).catch(() => undefined) // visual check only
 
   // Edits are saved automatically into the library.
@@ -75,7 +75,7 @@ test('creates an exercise and a chapter', async () => {
   expect(existsSync(join(root, 'Relativity'))).toBe(true)
 
   await row('Optics').click()
-  await row('Exercise 1').first().click()
+  await row('Optics 1').first().click()
   await page.getByRole('button', { name: 'New exercise' }).click()
   await page.keyboard.type('Exercise 1')
   await page.keyboard.press('Enter')
@@ -90,12 +90,12 @@ test('creates an exercise and a chapter', async () => {
 
 test('renames the open exercise with F2', async () => {
   await row('Waves').click()
-  await row('Exercise 3').click()
-  await row('Exercise 3').press('F2')
+  await row('Waves 3').click()
+  await row('Waves 3').press('F2')
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.type('Doppler effect')
   await page.keyboard.press('Enter')
-  await expect(row('Doppler effect')).toBeVisible()
+  await expect(row('Waves 3')).toBeVisible()
   expect(existsSync(join(root, 'Waves', 'Doppler effect.md'))).toBe(true)
   expect(existsSync(join(root, 'Waves', 'Exercise 3.md'))).toBe(false)
   await expect(page.locator('.statusbar .file')).toHaveText('Doppler effect.md')
@@ -103,18 +103,20 @@ test('renames the open exercise with F2', async () => {
 
 test('moves an exercise to another chapter by drag and drop', async () => {
   await row('Chemistry').click()
-  await row('Exercise 2').click()
-  await row('Exercise 2').dragTo(row('Optics'))
+  await row('Chemistry 2').click()
+  await row('Chemistry 2').dragTo(row('Optics'))
   // Optics already has an "Exercise 2": the move is refused with an explanation.
   await expect(page.locator('.library-message')).toContainText('already exists in Optics')
   expect(existsSync(join(root, 'Chemistry', 'Exercise 2.md'))).toBe(true)
 
   await page.keyboard.press('Escape')
-  await row('Exercise 2').press('F2')
+  await row('Chemistry 2').press('F2')
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.type('Titration')
   await page.keyboard.press('Enter')
-  await row('Titration').dragTo(row('Optics'))
+  await expect(row('Chemistry 2')).toHaveAttribute('title', 'Chemistry 2 — Titration')
+  await expect(row('Chemistry 2')).toHaveAttribute('draggable', 'true')
+  await row('Chemistry 2').dragTo(row('Optics'))
   await expect.poll(() => existsSync(join(root, 'Optics', 'Titration.md'))).toBe(true)
   // The open exercise follows its file.
   await expect(page.locator('.statusbar .file')).toHaveText('Titration.md')
@@ -138,7 +140,7 @@ test('moves an exercise to the Trash after confirmation', async () => {
     }
   }, trash)
   await row('Thermodynamics').click()
-  await row('Exercise 4').click()
+  await row('Thermodynamics 4').click()
   await expect(page.locator('.tom-title')).toHaveText('Thermodynamics 4')
   const target = join(root, 'Thermodynamics', 'Exercise 4.md')
   const trashed = await page.evaluate(
@@ -164,7 +166,7 @@ test('finds an exercise by content with ⌘P', async () => {
   await expect(page.locator('.quick')).toHaveCount(0)
   await expect(page.locator('.tom-title')).toHaveText('Simple pendulum')
   // The chapter of the opened exercise unfolds in the tree.
-  await expect(row('Exercise 9')).toHaveClass(/active/)
+  await expect(row('Simple pendulum')).toHaveClass(/active/)
 })
 
 test('shows files added by other programs', async () => {

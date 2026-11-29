@@ -13,6 +13,7 @@
   let results = $state<SearchResult[]>([])
   let selected = $state(0)
   let input: HTMLInputElement
+  let close: HTMLButtonElement
   let list = $state<HTMLElement | undefined>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
@@ -48,14 +49,12 @@
       event.preventDefault()
       const result = results[selected]
       if (result) onOpen(result.path)
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose()
     }
   }
 
   onMount(() => {
-    input.focus()
+    if (hasLibrary) input.focus()
+    else close.focus()
     if (hasLibrary) void search()
   })
 </script>
@@ -68,6 +67,14 @@
     aria-modal="true"
     aria-label="Find exercise"
     tabindex="-1"
+    onkeydown={(event) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        if (hasLibrary && document.activeElement === close) input.focus()
+        else close.focus()
+      }
+    }}
     onclick={(e) => e.stopPropagation()}
   >
     <input
@@ -77,14 +84,19 @@
       onkeydown={onKey}
       placeholder={hasLibrary ? 'Find an exercise by name, title or content…' : 'Choose a library folder first'}
       aria-label="Search"
-      aria-controls="quick-results"
+      role="combobox"
+      aria-expanded={hasLibrary}
+      aria-controls={hasLibrary ? 'quick-results' : undefined}
+      aria-activedescendant={results[selected] ? 'quick-result-' + selected : undefined}
       disabled={!hasLibrary}
     />
+    <button class="bar-button quick-close" bind:this={close} onclick={onClose}>Close</button>
     {#if hasLibrary}
       <ul id="quick-results" class="quick-results" role="listbox" bind:this={list}>
         {#each results as result, i (result.path)}
           <li
             role="option"
+            id={"quick-result-" + i}
             aria-selected={i === selected}
             onmouseenter={() => (selected = i)}
             onmousedown={(e) => {

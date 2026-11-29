@@ -1,8 +1,9 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { Appearance, DiscardChoice, MenuCommand, OpenedDocument } from '@shared/api'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import { WELCOME_DOCUMENT } from './welcome'
@@ -11,6 +12,13 @@ import { registerPrintIpc, renderPdf } from './pdf'
 import { registerLibraryIpc, watchLibrary, type LibraryContext } from './libraryIpc'
 import { isInside } from './library'
 import { checkForUpdatesNow, registerUpdater } from './updater'
+import { IMAGE_EXTENSION, saveImage, ImageError } from './images'
+import { ASSET_SCHEME } from '@render/images'
+
+// Local images of the exercises are served to the preview and the PDF through this scheme.
+protocol.registerSchemesAsPrivileged([
+  { scheme: ASSET_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
 
 // Isolated profile for automated tests.
 if (process.env.TOM_USER_DATA) app.setPath('userData', process.env.TOM_USER_DATA)
@@ -31,6 +39,31 @@ const grantedPaths = new Set<string>()
 
 function mayWrite(path: string): boolean {
   return grantedPaths.has(path) || (settings.libraryRoot !== null && isInside(settings.libraryRoot, path))
+}
+
+/** Images may be read from the library and from the folders of files opened via a dialog. */
+function mayReadImage(path: string): boolean {
+  if (!IMAGE_EXTENSION.test(path)) return false
+  if (settings.libraryRoot !== null && isInside(settings.libraryRoot, path)) return true
+  for (const granted of grantedPaths) if (isInside(dirname(granted), path)) return true
+  return false
+}
+
+function registerAssetProtocol(): void {
+  protocol.handle(ASSET_SCHEME, async (request) => {
+    let path = ''
+    try {
+      path = decodeURIComponent(new URL(request.url).pathname.slice(1))
+    } catch {
+      return new Response('Bad request', { status: 400 })
+    }
+    if (!mayReadImage(path)) return new Response('Not allowed', { status: 403 })
+    try {
+      return await net.fetch(pathToFileURL(path).toString())
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+  })
 }
 
 const libraryContext: LibraryContext = {
@@ -130,6 +163,8 @@ function buildMenu(): void {
         { id: 'file-save', label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
         { id: 'file-save-as', label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-as') },
         { type: 'separator' },
+        { id: 'file-export-pdf', label: 'Export PDF…', accelerator: 'CmdOrCtrl+E', click: () => sendMenu('export-pdf') },
+        { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },
@@ -148,6 +183,12 @@ function buildMenu(): void {
           label: 'Display Math  $$…$$',
           accelerator: 'CmdOrCtrl+Shift+M',
           click: () => sendMenu('insert-display-math')
+        },
+        {
+          id: 'insert-image',
+          label: 'Image…',
+          accelerator: 'CmdOrCtrl+Shift+I',
+          click: () => sendMenu('insert-image')
         },
         {
           id: 'insert-numbered-equation',
@@ -278,6 +319,50 @@ function registerIpc(): void {
 
   ipcMain.handle('doc:config', (_event, path: unknown) => loadConfigLayers(knownPath(path)))
 
+  const imageError = (err: unknown): never => {
+    if (err instanceof ImageError) throw new Error(err.message)
+    console.error(err)
+    throw new Error('The image could not be saved next to the exercise.')
+  }
+
+  ipcMain.handle(
+    'image:save',
+    async (_event, documentPath: unknown, bytes: Uint8Array, type: string, name: string | null): Promise<string> => {
+      const target = knownPath(documentPath)
+      if (!target) throw new Error('Save the exercise first: images are stored next to it.')
+      try {
+        return await saveImage(target, new Uint8Array(bytes), String(type ?? ''), name ? String(name) : null)
+      } catch (err) {
+        return imageError(err)
+      }
+    }
+  )
+
+  ipcMain.handle('image:choose', async (_event, documentPath: unknown): Promise<string[]> => {
+    const target = knownPath(documentPath)
+    if (!mainWindow || !target) throw new Error('Save the exercise first: images are stored next to it.')
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Insert Image',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }]
+    })
+    if (result.canceled) return []
+    const saved: string[] = []
+    for (const file of result.filePaths) {
+      try {
+        saved.push(await saveImage(target, await readFile(file), '', basename(file)))
+      } catch (err) {
+        imageError(err)
+      }
+    }
+    return saved
+  })
+
+  let lastExportedPdf: string | undefined
+  ipcMain.on('doc:reveal-pdf', (event) => {
+    if (event.sender === mainWindow?.webContents && lastExportedPdf) shell.showItemInFolder(lastExportedPdf)
+  })
+
   ipcMain.handle('doc:export-pdf', async (_event, source: string, path: unknown): Promise<string | null> => {
     if (!mainWindow) return null
     const documentPath = knownPath(path)
@@ -292,8 +377,9 @@ function registerIpc(): void {
     const pdfPath = result.filePath.toLowerCase().endsWith('.pdf') ? result.filePath : `${result.filePath}.pdf`
 
     const layers = await loadConfigLayers(documentPath)
-    const pdf = await renderPdf({ source, layers }, preloadPath(), (win) => loadRendererPage(win, 'print.html'))
+    const pdf = await renderPdf({ source, layers, documentPath }, preloadPath(), (win) => loadRendererPage(win, 'print.html'))
     await writeAtomically(pdfPath, pdf)
+    lastExportedPdf = pdfPath
     if (!process.env.TOM_NO_OPEN) void shell.openPath(pdfPath)
     return pdfPath
   })
@@ -391,9 +477,13 @@ app.whenReady().then(() => {
   settings = loadSettings()
   nativeTheme.themeSource = settings.appearance
   registerIpc()
+  registerAssetProtocol()
   registerPrintIpc()
   registerLibraryIpc(libraryContext)
-  registerUpdater(() => mainWindow)
+  registerUpdater(() => mainWindow, () => {
+    closeConfirmed = true
+    app.quit()
+  })
   watchLibrary(libraryContext)
   buildMenu()
   createWindow()

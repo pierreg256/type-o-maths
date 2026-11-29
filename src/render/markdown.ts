@@ -3,6 +3,7 @@ import { renderMath } from './math'
 import { resolveMeta, splitFrontMatter, type ConfigError, type ConfigLayer, type DocumentMeta } from './frontmatter'
 import { escapeHtml, runningHtml, titleBlockHtml } from './page'
 import type { Decimal } from './physics'
+import { useImages } from './images'
 
 export interface RenderResult {
   /** Document body, including the title block. */
@@ -25,6 +26,21 @@ interface RenderEnv extends Env {
   decimal: Decimal
   /** Equation label → number, filled before inline content is rendered. */
   equations: Record<string, number>
+  /** Folder of the exercise, for relative image paths (null when unsaved). */
+  baseDir: string | null
+}
+
+export interface RenderOptions {
+  /** "Today" for `date: today` (tests). */
+  today?: Date
+  /** Path of the exercise file, to find its images. */
+  documentPath?: string | null
+}
+
+function folderOf(path: string | null | undefined): string | null {
+  if (!path) return null
+  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  return cut > 0 ? path.slice(0, cut) : null
 }
 
 const DOLLAR = 0x24
@@ -194,6 +210,8 @@ function createMarkdown(): MarkdownIt {
     }
   })
 
+  useImages(md)
+
   // Tag every block with its source line, used to synchronise scrolling.
   md.core.ruler.push('source_lines', (state) => {
     for (const token of state.tokens) {
@@ -212,11 +230,17 @@ const md = createMarkdown()
  * Renders a Type-o-maths Markdown document. `layers` are the `typeomaths.yaml` files that
  * apply to it, lowest priority first; the document's own front matter comes last. Never throws.
  */
-export function renderDocument(source: string, layers: ConfigLayer[] = [], today?: Date): RenderResult {
+export function renderDocument(source: string, layers: ConfigLayer[] = [], options: RenderOptions = {}): RenderResult {
   const { yaml, body } = splitFrontMatter(source)
   const allLayers = yaml === null ? layers : [...layers, { source: 'front matter', text: yaml }]
-  const { meta, errors } = resolveMeta(allLayers, today)
-  const env: RenderEnv = { mathErrors: 0, refErrors: 0, decimal: meta.decimal, equations: {} }
+  const { meta, errors } = resolveMeta(allLayers, options.today)
+  const env: RenderEnv = {
+    mathErrors: 0,
+    refErrors: 0,
+    decimal: meta.decimal,
+    equations: {},
+    baseDir: folderOf(options.documentPath)
+  }
   const html = titleBlockHtml(meta) + md.render(body, env)
   return {
     html,

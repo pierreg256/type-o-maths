@@ -10,6 +10,7 @@ const api: TypeOMathsApi = {
   setDocumentState: (state) => ipcRenderer.send('doc:state', state),
   closeConfirmed: () => ipcRenderer.send('app:close-confirmed'),
   loadConfig: (path) => ipcRenderer.invoke('doc:config', path),
+  revealExportedPdf: () => ipcRenderer.send('doc:reveal-pdf'),
   exportPdf: (source, documentPath) => ipcRenderer.invoke('doc:export-pdf', source, documentPath),
   getPrintJob: () => ipcRenderer.invoke('print:job'),
   printReady: (page) => ipcRenderer.send('print:ready', page),
@@ -42,6 +43,8 @@ const api: TypeOMathsApi = {
   onUpdateProgress: (callback) => {
     ipcRenderer.on('update:progress', (_event, progress: { received: number; total: number }) => callback(progress))
   },
+  saveImage: (documentPath, bytes, type, name) => ipcRenderer.invoke('image:save', documentPath, bytes, type, name),
+  chooseImages: (documentPath) => ipcRenderer.invoke('image:choose', documentPath),
   onMenuCommand: (callback) => {
     ipcRenderer.on('menu', (_event, command: MenuCommand) => callback(command))
   },

@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Images: paste a screenshot (⌘V / Ctrl+V), drop image files into the editor, or use
+  Insert → Image… (⌘⇧I / Ctrl+Shift+I). They are copied into `images/` next to the exercise.
+- An image alone in its paragraph is a centred figure, captioned with the text between the brackets;
+  `{width=60%}` (or `cm`, `mm`…) right after an image sets its width. Images appear in the PDF.
+- Moving an exercise to another chapter takes its images along.
+- File → Export PDF… menu item. Before exporting, the app points out formula and reference errors
+  (Review errors jumps to the line), then shows where the PDF was saved (Show in folder).
+- Library: exercise titles in the tree, Find Exercise and Move to chapter… buttons.
+
+### Changed
+
+- New purple look, in light and dark mode, and clearer messages; shortcuts shown with Ctrl on Windows.
+- The divider between the panes can be moved with the arrow keys.
+- Installing an update saves the open exercise first.
+
 ## [0.4.0] - 2026-11-29
 
 Install this version by hand once: from now on, Type-o-maths offers its own updates.

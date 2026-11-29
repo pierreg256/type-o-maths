@@ -199,6 +199,18 @@ Une erreur de syntaxe (argument manquant…) s'affiche dans le cadre rouge avec 
 Glisser-déposer ou coller une capture d'écran → copie automatique dans `images/` à côté
 de l'exercice, nom unique généré, lien inséré au curseur.
 
+- Une image seule dans son paragraphe devient une **figure** centrée ; le texte entre crochets
+  devient sa légende. Dans une phrase, l'image reste en ligne.
+- `{width=…}` juste après l'image : `%` (par défaut), `cm`, `mm`, `px`, `em`, `in`.
+- Noms : capture collée → `<exercice>-1.png`, `-2`… ; fichier déposé ou choisi → son nom simplifié
+  (`Schéma Circuit.PNG` → `schema-circuit.png`). Un fichier existant n'est jamais écrasé.
+  Formats : PNG, JPEG, GIF, WebP, SVG ; 20 Mo maximum.
+- Un exercice pas encore enregistré est d'abord enregistré (ses images vont à côté de lui).
+- Déplacer un exercice vers un autre chapitre déplace aussi ses images (copiées si un autre
+  exercice du chapitre les utilise) ; rien ne bouge si une image du même nom existe déjà.
+- Les images sont servies à l'aperçu et au PDF par le protocole interne `tom-asset:`, limité aux
+  images de la bibliothèque et des dossiers des fichiers ouverts.
+
 ### 3.5 Graphes
 
 ```graph
@@ -312,6 +324,8 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 ### Étape 5 — Images
 - Glisser-déposer, coller depuis le presse-papiers, attribut `{width=…}`.
 - ✅ Critère : une capture d'écran collée apparaît dans l'aperçu et dans le PDF.
+- Réalisé : coller (⌘V), glisser-déposer dans l'éditeur, **Insert → Image…** (⌘⇧I / Ctrl+Shift+I) ;
+  figures légendées ; images déplacées avec leur exercice (détails en §3.4).
 
 ### Étape 6 — Graphes
 - Bloc ```` ```graph ```` → SVG, erreurs lisibles.
