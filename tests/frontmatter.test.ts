@@ -148,3 +148,14 @@ describe('paper', () => {
     ])
   })
 })
+
+describe('format setting', () => {
+  it('tidies on save by default, can be manual, and reports unknown values', () => {
+    expect(resolveMeta([]).meta.format).toBe('on-save')
+    expect(resolveMeta([{ source: 'f', text: 'format: manual' }]).meta.format).toBe('manual')
+    const { meta, errors } = resolveMeta([{ source: 'Mechanics/typeomaths.yaml', text: 'format: always' }])
+    expect(meta.format).toBe('on-save')
+    expect(errors[0].source).toBe('Mechanics/typeomaths.yaml')
+    expect(errors[0].message).toContain('Unknown format "always"')
+  })
+})

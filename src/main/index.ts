@@ -168,7 +168,25 @@ function buildMenu(): void {
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },
-    { role: 'editMenu' },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' },
+        { type: 'separator' },
+        {
+          id: 'edit-format',
+          label: 'Format Document',
+          accelerator: 'CmdOrCtrl+Shift+F',
+          click: () => sendMenu('format')
+        }
+      ]
+    },
     {
       label: 'Insert',
       submenu: [

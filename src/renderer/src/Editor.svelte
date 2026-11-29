@@ -3,6 +3,7 @@
   import { EditorState } from '@codemirror/state'
   import { EditorView } from '@codemirror/view'
   import { editorExtensions } from './editor/setup'
+  import { diffChanges, formatDocument } from '@render/format'
   import type { LatexEntry } from './editor/catalog'
   import { insertDisplayMath, insertEntry, insertGraph, insertInlineMath, insertNumberedEquation } from './editor/commands'
 
@@ -57,6 +58,19 @@
       scrollIntoView: true
     })
     view.focus()
+  }
+
+  /**
+   * Tidies the source (see render/format.ts) with minimal edits, so the cursor stays on the
+   * same text and one Undo restores the previous layout. Returns true if anything changed.
+   */
+  export function format(): boolean {
+    if (!view) return false
+    const before = view.state.doc.toString()
+    const changes = diffChanges(before, formatDocument(before))
+    if (changes.length === 0) return false
+    view.dispatch({ changes, userEvent: 'format', scrollIntoView: false })
+    return true
   }
 
   export function selectLine(index: number): void {
