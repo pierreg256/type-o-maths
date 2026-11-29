@@ -40,11 +40,20 @@ const source = () =>
   })
 const completion = () => page.locator('.cm-tooltip-autocomplete')
 
+/**
+ * Accepts the suggestion with Enter. CodeMirror ignores Enter for 75 ms after the list
+ * opens (so that a fast typist does not accept by accident): wait past that delay.
+ */
+async function acceptSuggestion(expected: string): Promise<void> {
+  await expect(completion()).toContainText(expected)
+  await page.waitForTimeout(150)
+  await page.keyboard.press('Enter')
+}
+
 test('completes a LaTeX command and moves between its fields with Tab', async () => {
   await page.keyboard.type('$\\fra')
-  await expect(completion()).toContainText('\\frac')
   await expect(page.locator('.cm-completionInfo .katex')).toBeVisible()
-  await page.keyboard.press('Enter')
+  await acceptSuggestion('\\frac')
   await page.keyboard.type('1')
   await page.keyboard.press('Tab')
   await page.keyboard.type('2')
@@ -56,8 +65,7 @@ test('completes a LaTeX command and moves between its fields with Tab', async ()
 
 test('wraps a command typed in plain text between dollars', async () => {
   await page.keyboard.type('Force \\vec')
-  await expect(completion()).toContainText('\\vec')
-  await page.keyboard.press('Enter')
+  await acceptSuggestion('\\vec')
   await page.keyboard.type('F')
   await expect.poll(source).toBe('Force $\\vec{F}$')
   await expect(page.locator('.tom-doc .katex')).toHaveCount(1)
@@ -71,8 +79,7 @@ test('inserts a numbered equation and references it', async () => {
   await page.keyboard.type('newton')
   await page.keyboard.press('ControlOrMeta+End')
   await page.keyboard.type('\nSee @eq:')
-  await expect(completion()).toContainText('@eq:newton')
-  await page.keyboard.press('Enter')
+  await acceptSuggestion('@eq:newton')
   await page.keyboard.type('.')
   await expect.poll(source).toBe('$$\nF = m a\n$$ {#eq:newton}\n\nSee @eq:newton.')
   await expect(page.locator('.tom-doc .katex-tag')).toHaveText('(1)')
@@ -85,7 +92,7 @@ test('inserts symbols from the palette', async () => {
   await page.locator('.symbols-tabs button', { hasText: 'Greek' }).click()
   await page.getByRole('button', { name: 'alpha (\\alpha)', exact: true }).click()
   await expect.poll(source).toBe('Angle $\\alpha$')
-  await page.screenshot({ path: 'test-results/symbols.png' })
+  await page.screenshot({ path: 'test-results/symbols.png' }).catch(() => undefined) // visual check only
 
   // The cursor stays inside the dollars: the next symbol joins the same formula, and the
   // selection goes into the first field.
