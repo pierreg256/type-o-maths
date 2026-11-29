@@ -1,0 +1,49 @@
+# Checks every pull request (and main) so problems show up before a version is tagged.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Type check, unit and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Use the public npm registry
+        run: node scripts/use-public-registry.mjs
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+      # Electron needs unprivileged user namespaces for its sandbox, which Ubuntu 24.04
+      # restricts by default, and a display (virtual, with Xvfb).
+      - name: Allow the Electron sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: End-to-end tests on the real app
+        run: xvfb-run --auto-servernum npm run test:e2e
+
+      - name: Keep screenshots and traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore

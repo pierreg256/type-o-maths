@@ -57,7 +57,7 @@ test('opens exercises from the chapter tree', async () => {
   await expect(page.locator('.tom-title')).toHaveText('Simple pendulum')
   await expect(page.locator('.statusbar .file')).toHaveText('Exercise 9.md')
   await expect(row('Exercise 9')).toHaveClass(/active/)
-  await page.screenshot({ path: 'test-results/library.png' })
+  await page.screenshot({ path: 'test-results/library.png' }).catch(() => undefined) // visual check only
 
   // Edits are saved automatically into the library.
   await page.click('.cm-content')
@@ -154,6 +154,8 @@ test('moves an exercise to the Trash after confirmation', async () => {
 
 test('finds an exercise by content with ⌘P', async () => {
   await clickMenu('file-quick-open')
+  // The menu command arrives asynchronously: type once the search box has the focus.
+  await expect(page.locator('.quick input')).toBeFocused()
   await page.keyboard.type('oscillations')
   // Results update as you type: wait for the final list.
   await expect(page.locator('.quick-name')).toHaveText(['Exercise 9'])
