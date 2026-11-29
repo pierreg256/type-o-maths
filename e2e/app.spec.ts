@@ -105,6 +105,11 @@ test('follows the dark appearance', async () => {
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
     .toBe('rgb(34, 32, 44)')
+  // The text cursor is light on the dark editor (it used to stay black, hence invisible).
+  await page.click('.cm-content')
+  await expect
+    .poll(() => page.locator('.cm-cursor').first().evaluate((el) => getComputedStyle(el).borderLeftColor))
+    .toBe('rgb(240, 237, 247)')
   // The page itself stays black on white.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet')!).backgroundColor)).toBe(
     'rgb(255, 255, 255)'
@@ -259,4 +264,12 @@ test('starts a new page with \\newpage, on screen and in the PDF', async () => {
   const { pages } = await pdfText(pdf)
   expect(pages).toHaveLength(2)
   expect(pages[1]).toContain('Exercise 2')
+})
+
+test('shows a dark text cursor in light mode', async () => {
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.getMenuItemById('appearance-light')!.click())
+  await page.click('.cm-content')
+  await expect
+    .poll(() => page.locator('.cm-cursor').first().evaluate((el) => getComputedStyle(el).borderLeftColor))
+    .toBe('rgb(37, 35, 51)')
 })

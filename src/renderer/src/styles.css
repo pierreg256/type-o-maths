@@ -263,11 +263,6 @@ main {
   box-shadow: inset 2px 0 var(--accent);
 }
 
-.cm-cursor {
-  border-left-color: var(--cursor);
-  border-left-width: 2px;
-}
-
 .cm-selectionBackground,
 .cm-focused .cm-selectionBackground,
 .cm-content ::selection {
