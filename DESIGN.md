@@ -37,4 +37,16 @@ sur fond lavande évoquent la source Markdown. À droite, une intégrale violett
 sur fond clair représente la composition mathématique.
 
 Le [SVG de référence](design/app-icon.svg) a été vérifié à 16, 32 et 48 px sur
-fonds clair et sombre. Il servira de source aux déclinaisons macOS et Windows.
+fonds clair et sombre. C'est la source unique de l'icône :
+- application : `build/icon.png` (1024 px, rendu par `scripts/render-icon.cjs`), d'où
+  electron-builder tire les icônes macOS et Windows ;
+- site : `site/assets/mark.svg` (logo, favicon) en est une copie exacte, vérifiée par
+  `tests/brand.test.ts`, et `site/assets/apple-touch-icon.png` (180 px) vient de `build/icon.png`.
+
+## Site de documentation
+
+Le site reprend les couleurs claires de ce document (mêmes valeurs), Latin Modern pour les titres
+et la feuille, la police système pour l'interface. La maquette de la page d'accueil reproduit
+l'éditeur réel : barre d'état en bas (Library, fichier, état d'enregistrement, Symbols, Export PDF)
+et feuille avec son pied de page. Toute évolution visible de l'éditeur se reporte sur cette
+maquette.
