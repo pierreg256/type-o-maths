@@ -7,7 +7,7 @@ import { pageCss } from '@render/page'
 
 async function main(): Promise<void> {
   const job = await window.api.getPrintJob()
-  const result = renderDocument(job.source, job.layers)
+  const result = renderDocument(job.source, job.layers, { documentPath: job.documentPath })
 
   document.documentElement.lang = result.meta.lang
   const style = document.createElement('style')

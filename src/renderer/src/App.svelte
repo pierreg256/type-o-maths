@@ -35,6 +35,7 @@
   let exporting = $state(false)
   let exportError = $state('')
   let exportedPath = $state('')
+  let imageError = $state('')
   let exportReview = $state<HTMLDialogElement>()
   let mathErrors = $state(0)
   let refErrors = $state(0)
@@ -168,7 +169,7 @@
     clearTimeout(renderTimer)
     renderFrame = 0
     renderTimer = undefined
-    const result = renderDocument(content, configLayers)
+    const result = renderDocument(content, configLayers, { documentPath: path })
     html = result.html
     headerHtml = result.headerHtml
     footerHtml = result.footerHtml
@@ -200,6 +201,51 @@
     scheduleRender()
   }
 
+  function remoteMessage(err: unknown): string {
+    const text = err instanceof Error ? err.message : String(err)
+    return text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  }
+
+  /** Images are stored next to the exercise, so it must have a file first. */
+  async function ensureSaved(): Promise<string | null> {
+    if (path) return path
+    imageError = ''
+    if (!(await save())) {
+      imageError = 'Save the exercise first: its images are stored next to it.'
+      return null
+    }
+    return path
+  }
+
+  /** Pasted (screenshot) or dropped image files: copied into images/ and linked. */
+  async function handleImages(files: File[], pos: number | null, pasted: boolean): Promise<void> {
+    const target = await ensureSaved()
+    if (!target) return
+    const paths: string[] = []
+    try {
+      for (const file of files) {
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        // A pasted screenshot has a generic name ("image.png"): name it after the exercise.
+        paths.push(await window.api.saveImage(target, bytes, file.type, pasted ? null : file.name))
+      }
+      imageError = ''
+    } catch (err) {
+      imageError = remoteMessage(err)
+    }
+    editor.insertImages(paths, pos)
+  }
+
+  async function insertImageFromDialog(): Promise<void> {
+    const target = await ensureSaved()
+    if (!target) return
+    try {
+      editor.insertImages(await window.api.chooseImages(target), null)
+      imageError = ''
+    } catch (err) {
+      imageError = remoteMessage(err)
+    }
+  }
+
   function reviewIssue(kind: 'math' | 'ref'): void {
     const issue = main.querySelector(kind === 'math' ? '.tom-doc .math-error' : '.tom-doc .ref-error')
     const line = issue?.closest('[data-line]') ?? issue?.previousElementSibling?.closest('[data-line]')
@@ -213,7 +259,7 @@
     exportError = ''
     try {
       await refreshConfig()
-      const result = renderDocument(content, configLayers)
+      const result = renderDocument(content, configLayers, { documentPath: path })
       if (!allowErrors && (result.mathErrors || result.refErrors)) {
         exportReview?.showModal()
         return
@@ -316,6 +362,9 @@
         break
       case 'insert-display-math':
         editor.insert('display-math')
+        break
+      case 'insert-image':
+        await insertImageFromDialog()
         break
       case 'insert-numbered-equation':
         editor.insert('numbered-equation')
@@ -454,7 +503,7 @@
   <main bind:this={main} style:--split={split}>
     <section class="pane source" aria-label="Markdown source">
       <div class="source-editor">
-        <Editor bind:this={editor} onChange={handleChange} onScroll={handleEditorScroll} />
+        <Editor bind:this={editor} onChange={handleChange} onScroll={handleEditorScroll} onImages={handleImages} />
       </div>
       {#if showSymbols}
         <Symbols onInsert={(entry) => editor.insertLatex(entry)} onClose={toggleSymbols} />
@@ -534,10 +583,11 @@
       }}>Export anyway</button>
     </div>
   </dialog>
-  {#if exportError || saveError || exportedPath}
+  {#if exportError || saveError || imageError || exportedPath}
     <div class="operation-feedback" role="status">
       {#if exportError}PDF export failed. {exportError}
       {:else if saveError}Save failed. {saveError}
+      {:else if imageError}Image not inserted. {imageError}
       {:else}
         <span>PDF saved to {exportedPath}</span>
         <button class="bar-button" onclick={() => window.api.revealExportedPdf()}>Show in folder</button>
@@ -545,6 +595,7 @@
       <button class="bar-button" onclick={() => {
         if (exportError) exportError = ''
         else if (saveError) saveError = ''
+        else if (imageError) imageError = ''
         else exportedPath = ''
       }}>Dismiss</button>
     </div>
