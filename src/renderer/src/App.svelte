@@ -30,6 +30,8 @@
   let footerHtml = $state('')
   let lang = $state('fr')
   let paper = $state<Paper>(DEFAULT_PAPER)
+  /** From the `format:` setting: tidy the source on ⌘S, or only from Edit → Format Document. */
+  let formatMode: 'on-save' | 'manual' = 'on-save'
   let configErrors = $state<ConfigError[]>([])
   let configLayers: ConfigLayerData[] = []
   let exporting = $state(false)
@@ -175,6 +177,7 @@
     footerHtml = result.footerHtml
     lang = result.meta.lang
     if (result.meta.paper.name !== paper.name) paper = result.meta.paper
+    formatMode = result.meta.format
     configErrors = result.configErrors
     mathErrors = result.mathErrors
     refErrors = result.refErrors
@@ -349,7 +352,12 @@
         break
       }
       case 'save':
+        // ⌘S tidies the source first (unless format: manual); autosave never does.
+        if (formatMode === 'on-save') editor.format()
         await save()
+        break
+      case 'format':
+        editor.format()
         break
       case 'save-as':
         await save(true)

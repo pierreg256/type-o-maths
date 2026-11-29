@@ -373,13 +373,30 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Schémas de circuits / forces.
 - Signature de code et mises à jour automatiques.
 
-### À discuter
-- **Formatage à l'enregistrement (« format on save »)** : conversation à avoir avant toute
-  implémentation. Questions à trancher : faut-il reformater le Markdown et le LaTeX à chaque
-  enregistrement (sachant que l'enregistrement est automatique, une seconde après la frappe),
-  sur commande seulement, ou pas du tout ? Quelles règles (espaces autour des opérateurs,
-  alignement des `&` dans `aligned`, retours à la ligne, listes, tableaux) ? Comment éviter de
-  déplacer le curseur ou de modifier un texte en cours de saisie ?
+### Formatage à l'enregistrement (décidé le 29 novembre 2026, réalisé)
+- **Déclencheur** : ⌘S / Ctrl+S met en forme puis enregistre ; *Edit → Format Document*
+  (⌘⇧F / Ctrl+Shift+F) met en forme sans enregistrer. L'enregistrement automatique (une seconde
+  après la frappe) ne touche jamais au texte.
+- **Réglage YAML** `format: on-save` (défaut) ou `format: manual` (⌘S enregistre seulement ; la
+  commande reste disponible), dans `typeomaths.yaml` ou l'en-tête d'un exercice.
+- **Règles** (`src/render/format.ts`, `src/render/latexFormat.ts`) :
+  - structure Markdown : une ligne vide autour des titres, formules `$$`, blocs de code, graphes
+    et figures (au premier niveau ; rien n'est ajouté dans une liste, pour ne pas changer son
+    rendu), une seule ligne vide d'affilée, listes numérotées renumérotées, pas d'espace en fin de
+    ligne, un saut de ligne final ;
+  - espacement LaTeX : une espace autour de `= + - < >` et des relations (`\leq`, `\approx`,
+    `\to`…), pas autour des signes (`-g`, `x = -1`), une espace après les virgules ; textes,
+    unités, exposants et indices (`\text{}`, `\SI`, `^{-2}`, `t_0`) laissés tels quels ;
+  - indentation : contenu d'une formule `$$` décalé de deux espaces, plus deux par
+    environnement `\begin…\end` ouvert ;
+  - alignement des `&` en colonnes dans `aligned`, `cases`, matrices… (`v(t) &= …`), une ligne
+    par rangée `\\` ;
+  - lignes `clé: valeur` et virgules des blocs `graph` (étiquettes entre guillemets intactes).
+  - Laissés tels quels : bloc de réglages, blocs de code, texte.
+- **Garanties** (tests) : le rendu est identique avant et après mise en forme (exemples de la
+  bibliothèque et document d'accueil), mettre en forme deux fois ne change plus rien, le curseur
+  reste sur le même texte (modifications minimales, ligne par ligne) et un seul Annuler rétablit
+  la version précédente.
 
 ---
 

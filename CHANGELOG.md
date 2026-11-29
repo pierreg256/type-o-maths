@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Format on save: ⌘S / Ctrl+S tidies the source before saving: spaces around operators in formulas,
+  indented equations and environments, aligned `&` columns, blank lines around headings, equations,
+  code, graphs and figures, renumbered lists. The rendering does not change, the cursor stays on its
+  text and one Undo restores the previous layout. Autosave never changes the text.
+  Edit → Format Document (⌘⇧F / Ctrl+Shift+F) tidies without saving; `format: manual` turns it off for ⌘S.
+
 ## [0.8.1] - 2026-11-29
 
 ### Fixed

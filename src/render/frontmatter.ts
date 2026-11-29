@@ -18,6 +18,8 @@ export interface DocumentMeta {
   titleblock: boolean
   /** Page format of the PDF and the preview sheet (`paper:`, A4 by default). */
   paper: Paper
+  /** `format: on-save` (default) tidies the source on ⌘S; `manual` only from the Edit menu. */
+  format: 'on-save' | 'manual'
   lang: string
   decimal: Decimal
 }
@@ -115,6 +117,7 @@ export function resolveMeta(
   let footer = { ...DEFAULTS.footer }
   const raw: Record<string, unknown> = {}
   let paperSource = ''
+  let formatSource = ''
 
   for (const layer of layers) {
     const data = parseLayer(layer, errors)
@@ -124,6 +127,7 @@ export function resolveMeta(
       else {
         raw[key] = value
         if (key === 'paper') paperSource = layer.source
+        if (key === 'format') formatSource = layer.source
       }
     }
   }
@@ -153,7 +157,18 @@ export function resolveMeta(
       })
   }
 
-  return { meta: { fields, header, footer, titleblock, paper, lang, decimal }, errors }
+  let format: DocumentMeta['format'] = 'on-save'
+  if (raw.format !== undefined && raw.format !== null) {
+    const value = String(raw.format).trim().toLowerCase()
+    if (value === 'on-save' || value === 'manual') format = value
+    else
+      errors.push({
+        source: formatSource,
+        message: `Unknown format "${String(raw.format)}": use on-save (tidy the source on ⌘S / Ctrl+S) or manual. Using on-save.`
+      })
+  }
+
+  return { meta: { fields, header, footer, titleblock, paper, format, lang, decimal }, errors }
 }
 
 export type TemplatePart = { text: string } | { counter: 'page' | 'pages' }
