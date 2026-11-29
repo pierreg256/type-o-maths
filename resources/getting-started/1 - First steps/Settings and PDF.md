@@ -34,6 +34,12 @@ footer:
 Open it with any text editor and put your own name: every exercise of the library
 follows. An exercise can still override any of these lines in its own settings block.
 
+## Pages
+
+The preview shows the pages as they will be printed, each with its header and footer.
+To start a new page, for example before the next exercise, write `\newpage` alone on
+its line.
+
 ## Export to PDF
 
 *File → Export PDF…* (⌘E on a Mac, Ctrl+E on Windows), or the **Export PDF** button

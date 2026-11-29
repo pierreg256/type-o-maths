@@ -105,3 +105,12 @@ describe('welcome document', () => {
     expect(html).toContain('<a class="eq-ref" href="#eq:newton">(1)</a>')
   })
 })
+
+describe('page breaks', () => {
+  it('turns \\newpage on its own line into a page break', () => {
+    const { html } = renderDocument('Page 1\n\n\\newpage\n\nPage 2\n\n\\pagebreak')
+    expect(html.match(/class="page-break"/g)).toHaveLength(2)
+    expect(html).toContain('<div class="page-break" data-line="2" aria-hidden="true"></div>')
+    expect(renderDocument('Text \\newpage inside').html).not.toContain('page-break')
+  })
+})

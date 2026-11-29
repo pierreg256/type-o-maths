@@ -168,8 +168,12 @@ test('exports a PDF with title block, header, footer and library settings', asyn
   }, exercise)
   await clickMenu('file-open')
   await expect(page.locator('.tom-title')).toHaveText('Free fall')
-  await expect(page.locator('.tom-running-header')).toContainText('Léa — MPSI 2')
-  await expect(page.locator('.tom-running-header')).toContainText('29 novembre 2026')
+  // The preview is paginated: one sheet per page, each with its header and footer.
+  await expect(page.locator('.sheet')).toHaveCount(3)
+  await expect(page.locator('.tom-running-header')).toHaveCount(3)
+  await expect(page.locator('.tom-running-header').first()).toContainText('Léa — MPSI 2')
+  await expect(page.locator('.tom-running-header').first()).toContainText('29 novembre 2026')
+  await expect(page.locator('.tom-running-footer')).toHaveText(['1 / 3', '2 / 3', '3 / 3'])
   await page.screenshot({ path: 'test-results/sheet.png' }).catch(() => undefined) // visual check only
 
   const pdf = join(chapter, 'free-fall.pdf')
@@ -189,7 +193,18 @@ test('exports a PDF with title block, header, footer and library settings', asyn
   pages.forEach((text, i) => expect(text).toContain(`${i + 1} / ${pages.length}`))
   expect(outline).toContain('Question 1')
   // The on-screen estimate matches the real page count.
-  await expect(page.locator('.tom-running-footer .tom-counter-pages')).toHaveText(String(pages.length))
+  await expect(page.locator('.sheet')).toHaveCount(pages.length)
+
+  // Same page breaks on screen and in the PDF: each question is on the same page number.
+  const previewPages = await page.evaluate(() => {
+    const sheets = [...document.querySelectorAll<HTMLElement>('.sheet')].map((s) => s.getBoundingClientRect())
+    return [...document.querySelectorAll('.tom-doc h2')].map((h) => {
+      const top = h.getBoundingClientRect().top
+      return [h.textContent, sheets.findIndex((s) => top >= s.top && top < s.bottom) + 1] as const
+    })
+  })
+  const pdfPages = previewPages.map(([title]) => [title, pages.findIndex((text) => text.includes(`${title} Show`)) + 1] as const)
+  expect(previewPages).toEqual(pdfPages)
 })
 
 test('exports the paper size chosen in the front matter', async () => {
@@ -220,4 +235,28 @@ test('reviews a malformed equation before PDF export', async () => {
   await page.getByRole('button', { name: 'Review errors' }).click()
   await expect(page.locator('.cm-content')).toBeFocused()
   expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Broken')
+})
+
+test('starts a new page with \\newpage, on screen and in the PDF', async () => {
+  await replaceSource('# Exercise 1\n\nText.\n\n\\newpage\n\n# Exercise 2\n\nMore text.\n')
+  await expect(page.locator('.sheet')).toHaveCount(2)
+  await expect(page.locator('.tom-running-footer')).toHaveText(['1 / 2', '2 / 2'])
+  const onSecondSheet = await page.evaluate(() => {
+    const second = document.querySelectorAll('.sheet')[1].getBoundingClientRect()
+    const heading = [...document.querySelectorAll('.tom-doc h1')][1].getBoundingClientRect()
+    return heading.top >= second.top && heading.bottom <= second.bottom
+  })
+  expect(onSecondSheet).toBe(true)
+  await page.locator('.preview').evaluate((el) => (el.scrollTop = 600))
+  await page.screenshot({ path: 'test-results/pages.png' }).catch(() => undefined) // visual check only
+
+  const pdf = join(workDir, 'two-pages.pdf')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog
+  }, pdf)
+  await clickMenu('file-export-pdf')
+  await expect.poll(() => existsSync(pdf), { timeout: 20_000 }).toBe(true)
+  const { pages } = await pdfText(pdf)
+  expect(pages).toHaveLength(2)
+  expect(pages[1]).toContain('Exercise 2')
 })
