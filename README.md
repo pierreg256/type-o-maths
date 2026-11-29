@@ -69,7 +69,7 @@ Pre-releases (`vX.Y.Z-label`) are never offered.
 
 ## Project website
 
-The French presentation and user guide live at
+The project website and user guide are available at
 [Type-o-maths on GitHub Pages](https://pierreg256.github.io/type-o-maths/).
 
 The static files are in `site/`. Preview locally with `python3 -m http.server 8000 --directory site`.
