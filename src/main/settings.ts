@@ -6,9 +6,11 @@ import type { Appearance } from '@shared/api'
 export interface Settings {
   appearance: Appearance
   lastFile: string | null
+  /** Library folder (chapters and exercises). */
+  libraryRoot: string | null
 }
 
-const defaults: Settings = { appearance: 'system', lastFile: null }
+const defaults: Settings = { appearance: 'system', lastFile: null, libraryRoot: null }
 
 function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
@@ -20,7 +22,11 @@ export function loadSettings(): Settings {
     const appearance = ['system', 'light', 'dark'].includes(raw.appearance as string)
       ? (raw.appearance as Appearance)
       : defaults.appearance
-    return { appearance, lastFile: typeof raw.lastFile === 'string' ? raw.lastFile : null }
+    return {
+      appearance,
+      lastFile: typeof raw.lastFile === 'string' ? raw.lastFile : null,
+      libraryRoot: typeof raw.libraryRoot === 'string' ? raw.libraryRoot : null
+    }
   } catch {
     return { ...defaults }
   }

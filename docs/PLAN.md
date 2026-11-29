@@ -277,6 +277,24 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Arborescence chapitres / exercices, création depuis un modèle, renommer, déplacer, supprimer (vers la corbeille).
 - Recherche rapide par nom et contenu.
 - ✅ Critère : gérer 50 exercices sur 6 chapitres sans quitter l'application.
+- Réalisé ainsi :
+  - Barre latérale « Library » (bouton en bas à gauche, ⌘⇧L / Ctrl+Shift+L) ; tant qu'aucun dossier
+    n'est choisi, elle propose « Choose Library Folder… » (aussi dans le menu File).
+  - Arborescence : chapitres d'abord, puis exercices, en ordre naturel (« Exercise 2 » avant
+    « Exercise 10 ») ; fichiers cachés, `images/` et fichiers non Markdown masqués ; le chapitre de
+    l'exercice ouvert est toujours déplié ; l'état déplié est mémorisé.
+  - Boutons « + » (nouvel exercice, dans le chapitre de l'exercice ouvert) et « nouveau chapitre » ;
+    nom saisi directement dans l'arbre, erreurs expliquées sur place (nom déjà pris, caractères
+    interdits sous Windows…). Un nouvel exercice reçoit `title` et la date de création.
+  - Clic droit : New Exercise, New Chapter, Rename, Show in Finder/Explorer, Move to Trash
+    (avec confirmation, récupérable). F2 renomme. Glisser-déposer pour déplacer vers un chapitre.
+  - Renommer ou déplacer l'exercice ouvert (ou son chapitre) le garde ouvert au bon endroit.
+  - L'arbre se met à jour quand un autre programme modifie le dossier (surveillance du disque).
+  - « Find Exercise… » (⌘P / Ctrl+P) : recherche par nom, titre, chapitre et contenu, sans tenir
+    compte des majuscules ni des accents ; tous les mots doivent être présents ; les correspondances
+    dans le nom passent en premier, avec un extrait du texte sinon.
+  - Sécurité : l'application n'écrit que dans le dossier bibliothèque et dans les fichiers ouverts
+    via un dialogue.
 
 ### Étape 5 — Images
 - Glisser-déposer, coller depuis le presse-papiers, attribut `{width=…}`.

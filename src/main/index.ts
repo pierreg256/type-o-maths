@@ -8,6 +8,8 @@ import { loadSettings, saveSettings, type Settings } from './settings'
 import { WELCOME_DOCUMENT } from './welcome'
 import { loadConfigLayers } from './config'
 import { registerPrintIpc, renderPdf } from './pdf'
+import { registerLibraryIpc, watchLibrary, type LibraryContext } from './libraryIpc'
+import { isInside } from './library'
 
 // Isolated profile for automated tests.
 if (process.env.TOM_USER_DATA) app.setPath('userData', process.env.TOM_USER_DATA)
@@ -20,8 +22,26 @@ let mainWindow: BrowserWindow | null = null
 let documentState: { path: string | null; dirty: boolean } = { path: null, dirty: false }
 let closeConfirmed = false
 
-/** Paths the user picked in a dialog (or reopened from settings): the only ones the renderer may write. */
+/**
+ * Paths the user picked in a dialog (or reopened from settings). With the library folder,
+ * the only places the renderer may write.
+ */
 const grantedPaths = new Set<string>()
+
+function mayWrite(path: string): boolean {
+  return grantedPaths.has(path) || (settings.libraryRoot !== null && isInside(settings.libraryRoot, path))
+}
+
+const libraryContext: LibraryContext = {
+  window: () => mainWindow,
+  root: () => settings.libraryRoot,
+  setRoot: (root) => {
+    settings.libraryRoot = root
+    saveSettings(settings)
+  },
+  rememberFile: (path) => rememberFile(path),
+  isGranted: (path) => grantedPaths.has(path)
+}
 
 function applyAppearance(appearance: Appearance): void {
   nativeTheme.themeSource = appearance
@@ -75,6 +95,12 @@ function buildMenu(): void {
       submenu: [
         { id: 'file-new', label: 'New', accelerator: 'CmdOrCtrl+N', click: () => sendMenu('new') },
         { id: 'file-open', label: 'Open…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open') },
+        { id: 'file-quick-open', label: 'Find Exercise…', accelerator: 'CmdOrCtrl+P', click: () => sendMenu('quick-open') },
+        {
+          id: 'library-choose',
+          label: 'Choose Library Folder…',
+          click: () => sendMenu('choose-library')
+        },
         { type: 'separator' },
         { id: 'file-save', label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
         { id: 'file-save-as', label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-as') },
@@ -116,6 +142,12 @@ function buildMenu(): void {
     {
       label: 'View',
       submenu: [
+        {
+          id: 'toggle-library',
+          label: 'Library',
+          accelerator: 'CmdOrCtrl+Shift+L',
+          click: () => sendMenu('toggle-library')
+        },
         {
           label: 'Appearance',
           submenu: [
@@ -198,7 +230,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('doc:save', async (_event, path: string, content: string): Promise<void> => {
-    if (!grantedPaths.has(path)) throw new Error('Saving to this location was not allowed.')
+    if (!mayWrite(path)) throw new Error('Saving to this location was not allowed.')
     await writeAtomically(path, content)
   })
 
@@ -217,8 +249,7 @@ function registerIpc(): void {
   })
 
   // The renderer may only point at documents the user opened or saved.
-  const knownPath = (path: unknown): string | null =>
-    typeof path === 'string' && grantedPaths.has(path) ? path : null
+  const knownPath = (path: unknown): string | null => (typeof path === 'string' && mayWrite(path) ? path : null)
 
   ipcMain.handle('doc:config', (_event, path: unknown) => loadConfigLayers(knownPath(path)))
 
@@ -336,6 +367,8 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = settings.appearance
   registerIpc()
   registerPrintIpc()
+  registerLibraryIpc(libraryContext)
+  watchLibrary(libraryContext)
   buildMenu()
   createWindow()
 

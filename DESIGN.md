@@ -1,0 +1,34 @@
+# Type-o-maths — Table de composition
+
+Direction choisie le 29 novembre 2026. L’interface privilégie la rapidité de saisie et la précision typographique. Les deux usages décrits dans PRODUCT.md gardent la même priorité.
+
+## Couleurs
+
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Cadre et barre d’état | `#ECEAF1` | `#22202C` |
+| Surface de saisie | `#FAF9FC` | `#191820` |
+| Fond autour de la feuille | `#DDDCE6` | `#302D40` |
+| Texte et commandes | `#252333` | `#F0EDF7` |
+| Texte secondaire | `#575368` | `#B9B2CD` |
+| Accent et focus | `#55339A` | `#C5ACFF` |
+| Sélection | `#E8DDFB` | `#423263` |
+
+Le violet distingue le focus, la sélection et les commandes LaTeX. Le rouge et l’ambre signalent les problèmes. La feuille reste blanche et l’encre noire dans les deux thèmes.
+
+## Typographie et densité
+
+- Interface en police système, 13 px. Raccourcis en chasse fixe, alignés à droite dans les menus.
+- Source en monospace système, 14 px sur 22 px. La distinction entre caractères similaires prime sur la densité.
+- Aperçu et PDF en Latin Modern pour le texte et KaTeX pour les équations. La mise à l’échelle de l’aperçu suit le panneau et les dimensions du PDF restent celles du document.
+- Commandes courantes dans une barre compacte. La palette Symbols se replie pour libérer la hauteur de saisie.
+
+## Repère de composition
+
+Un filet violet de 2 px dans la marge gauche suit la ligne active. Il donne un point de reprise après un regard vers la feuille. Les autres lignes se lisent sans repère décoratif.
+
+Les suggestions LaTeX présentent la commande et son rendu. Tab permet de valider la suggestion puis de passer entre les champs. Le mode sombre suit le système par défaut.
+
+## Icône
+
+Piste à prototyper. Deux panneaux séparés par un filet violet, avec deux traits pour la source et un signe égal pour le rendu. Vérifier la lisibilité à 16 px avant de retenir le dessin.

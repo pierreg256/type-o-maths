@@ -10,5 +10,6 @@
     "types": ["vite/client"],
     "paths": { "@shared/*": ["./src/shared/*"], "@render/*": ["./src/render/*"] }
   },
-  "include": ["src/renderer/src/**/*", "src/render/**/*", "src/shared/**/*", "tests/**/*"]
+  "include": ["src/renderer/src/**/*", "src/render/**/*", "src/shared/**/*", "tests/**/*"],
+  "exclude": ["tests/library.test.ts"]
 }

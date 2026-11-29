@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { MenuCommand, TypeOMathsApi } from '@shared/api'
+import type { LibraryAction, LibraryState, MenuCommand, TypeOMathsApi } from '@shared/api'
 
 const api: TypeOMathsApi = {
   loadInitial: () => ipcRenderer.invoke('doc:load-initial'),
@@ -13,6 +13,25 @@ const api: TypeOMathsApi = {
   exportPdf: (source, documentPath) => ipcRenderer.invoke('doc:export-pdf', source, documentPath),
   getPrintJob: () => ipcRenderer.invoke('print:job'),
   printReady: (page) => ipcRenderer.send('print:ready', page),
+  getLibrary: () => ipcRenderer.invoke('library:get'),
+  chooseLibrary: () => ipcRenderer.invoke('library:choose'),
+  openPath: (path) => ipcRenderer.invoke('library:open', path),
+  createExercise: (folder, name) => ipcRenderer.invoke('library:create-exercise', folder, name),
+  createChapter: (parent, name) => ipcRenderer.invoke('library:create-chapter', parent, name),
+  renameEntry: (path, newName) => ipcRenderer.invoke('library:rename', path, newName),
+  moveEntry: (path, targetFolder) => ipcRenderer.invoke('library:move', path, targetFolder),
+  trashEntry: (path) => ipcRenderer.invoke('library:trash', path),
+  searchLibrary: (query) => ipcRenderer.invoke('library:search', query),
+  showLibraryMenu: (path, kind) => ipcRenderer.send('library:menu', path, kind),
+  onLibraryChanged: (callback) => {
+    ipcRenderer.on('library:changed', (_event, state: LibraryState) => callback(state))
+  },
+  onLibraryAction: (callback) => {
+    ipcRenderer.on('library:action', (_event, action: LibraryAction) => callback(action))
+  },
+  onLibraryTrashed: (callback) => {
+    ipcRenderer.on('library:trashed', (_event, path: string) => callback(path))
+  },
   onMenuCommand: (callback) => {
     ipcRenderer.on('menu', (_event, command: MenuCommand) => callback(command))
   },
