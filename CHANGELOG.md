@@ -6,7 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-29
+## [0.3.1] - 2026-11-29
+
+First published version of the 0.3 features (the 0.3.0 build failed and was never published).
 
 ### Added
 
@@ -31,6 +33,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - On Mac, ⌘M inserts inline maths instead of minimising the window (Window → Minimize remains).
 - The PDF engine now receives the page size explicitly, in addition to the CSS `@page` rule.
+
+### Fixed
+
+- The release build: a type error in an end-to-end test stopped the 0.3.0 installers from being built.
+
+## [0.3.0] - 2026-11-29 [YANKED]
+
+Not published: the release build failed. Its changes are listed under 0.3.1.
 
 ## [0.2.0] - 2026-11-29
 
@@ -61,7 +71,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Two-way scroll synchronisation and a resizable split.
 - Light and dark appearance, following the system by default.
 
-[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...v0.3.1
 [0.3.0]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pierreg256/type-o-maths/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/pierreg256/type-o-maths/releases/tag/v0.1.0
