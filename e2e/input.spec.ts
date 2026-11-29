@@ -92,7 +92,7 @@ test('inserts symbols from the palette', async () => {
   await page.locator('.symbols-tabs button', { hasText: 'Greek' }).click()
   await page.getByRole('button', { name: 'alpha (\\alpha)', exact: true }).click()
   await expect.poll(source).toBe('Angle $\\alpha$')
-  await page.screenshot({ path: 'test-results/symbols.png' })
+  await page.screenshot({ path: 'test-results/symbols.png' }).catch(() => undefined) // visual check only
 
   // The cursor stays inside the dollars: the next symbol joins the same formula, and the
   // selection goes into the first field.

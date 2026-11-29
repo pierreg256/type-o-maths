@@ -38,7 +38,7 @@ async function replaceSource(text: string): Promise<void> {
 test('shows the welcome document rendered on first launch', async () => {
   await expect(page.locator('.tom-title')).toHaveText('Welcome to Type-o-maths')
   await expect(page.locator('.statusbar .errors')).toHaveText('1 formula error')
-  await page.screenshot({ path: 'test-results/welcome.png' })
+  await page.screenshot({ path: 'test-results/welcome.png' }).catch(() => undefined) // visual check only
 })
 
 test('updates the preview immediately while typing', async () => {
@@ -109,7 +109,7 @@ test('follows the dark appearance', async () => {
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet')!).backgroundColor)).toBe(
     'rgb(255, 255, 255)'
   )
-  await page.screenshot({ path: 'test-results/welcome-dark.png' })
+  await page.screenshot({ path: 'test-results/welcome-dark.png' }).catch(() => undefined) // visual check only
 })
 
 test('scrolls the preview along with the editor', async () => {
@@ -170,7 +170,7 @@ test('exports a PDF with title block, header, footer and library settings', asyn
   await expect(page.locator('.tom-title')).toHaveText('Free fall')
   await expect(page.locator('.tom-running-header')).toContainText('Léa — MPSI 2')
   await expect(page.locator('.tom-running-header')).toContainText('29 novembre 2026')
-  await page.screenshot({ path: 'test-results/sheet.png' })
+  await page.screenshot({ path: 'test-results/sheet.png' }).catch(() => undefined) // visual check only
 
   const pdf = join(chapter, 'free-fall.pdf')
   await app.evaluate(({ dialog }, filePath) => {
