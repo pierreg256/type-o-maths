@@ -10,6 +10,7 @@ import { loadConfigLayers } from './config'
 import { registerPrintIpc, renderPdf } from './pdf'
 import { registerLibraryIpc, watchLibrary, type LibraryContext } from './libraryIpc'
 import { isInside } from './library'
+import { checkForUpdatesNow, registerUpdater } from './updater'
 
 // Isolated profile for automated tests.
 if (process.env.TOM_USER_DATA) app.setPath('userData', process.env.TOM_USER_DATA)
@@ -88,8 +89,32 @@ function buildMenu(): void {
     click: () => applyAppearance(value)
   })
 
+  const checkUpdates: MenuItemConstructorOptions = {
+    id: 'check-updates',
+    label: 'Check for Updates…',
+    click: () => checkForUpdatesNow()
+  }
+
   const template: MenuItemConstructorOptions[] = [
-    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    ...(isMac
+      ? [
+          {
+            label: APP_NAME,
+            submenu: [
+              { role: 'about' as const },
+              checkUpdates,
+              { type: 'separator' as const },
+              { role: 'services' as const },
+              { type: 'separator' as const },
+              { role: 'hide' as const },
+              { role: 'hideOthers' as const },
+              { role: 'unhide' as const },
+              { type: 'separator' as const },
+              { role: 'quit' as const }
+            ]
+          }
+        ]
+      : []),
     {
       label: 'File',
       submenu: [
@@ -179,7 +204,7 @@ function buildMenu(): void {
       role: 'help',
       submenu: [
         // On macOS, "About" lives in the application menu.
-        ...(isMac ? [] : [{ id: 'help-about', label: `About ${APP_NAME}`, click: () => void showAbout() }]),
+        ...(isMac ? [] : [{ id: 'help-about', label: `About ${APP_NAME}`, click: () => void showAbout() }, checkUpdates]),
         {
           label: 'Release Notes',
           click: () => void shell.openExternal('https://github.com/pierreg256/type-o-maths/blob/main/CHANGELOG.md')
@@ -368,6 +393,7 @@ app.whenReady().then(() => {
   registerIpc()
   registerPrintIpc()
   registerLibraryIpc(libraryContext)
+  registerUpdater(() => mainWindow)
   watchLibrary(libraryContext)
   buildMenu()
   createWindow()

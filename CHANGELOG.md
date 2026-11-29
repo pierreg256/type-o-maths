@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Update check: an **Update to X.Y.Z** button appears when a newer version is published. It shows the
+  release notes, downloads and verifies the installer, then installs it on Windows or opens the disk
+  image on Mac. *Check for Updates…* is in the Type-o-maths menu (Mac) or the Help menu (Windows).
+
 ## [0.3.1] - 2026-11-29
 
 First published version of the 0.3 features (the 0.3.0 build failed and was never published).

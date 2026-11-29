@@ -55,6 +55,15 @@ scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
   vérification des types, tests unitaires et tests de bout en bout sur l'application réelle
   (Linux, écran virtuel). Une PR ne se fusionne que si elle est verte : une erreur ne doit plus
   être découverte au moment de poser un tag de version (cas de la 0.3.0).
+- **Mises à jour** : l'application installée interroge `releases/latest` du dépôt (public) au
+  démarrage puis toutes les 6 heures, ou via « Check for Updates… ». Si une version plus récente
+  existe, un bouton « Update to X.Y.Z » apparaît : notes de version, téléchargement de l'installeur
+  du système (`-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`), vérification de la taille et de
+  l'empreinte SHA-256 publiée par GitHub, puis :
+  Windows → l'application quitte (en sauvegardant) et lance l'installeur ;
+  Mac (application non signée) → l'image disque s'ouvre et l'application quitte ; l'élève glisse
+  l'application dans Applications (« Remplacer »). Une signature Apple permettrait plus tard une
+  mise à jour silencieuse. Seuls les fichiers des releases de ce dépôt sont acceptés.
 
 ### Architecture
 

@@ -51,3 +51,18 @@ The installers are not code-signed: the first time, macOS needs right-click → 
 "More info" → "Run anyway".
 
 Local packaging: `npm run package:mac` or `npm run package:win` (output in `release/`).
+
+### Updates
+
+The installed app checks GitHub for a newer release a few seconds after starting, then every
+6 hours (and on demand: *Type-o-maths → Check for Updates…* on Mac, *Help → Check for Updates…*
+on Windows). When there is one, an **Update to X.Y.Z** button appears in the status bar:
+
+- it shows the release notes, downloads the installer for this computer and checks its SHA-256
+  against the one GitHub publishes;
+- **Windows**: the app quits (saving the open exercise) and the installer runs;
+- **Mac**: the app quits and the disk image opens; drag Type-o-maths onto Applications and choose
+  Replace (the app is not code-signed, so macOS does not allow a silent replacement).
+
+The check reads `releases/latest` of this repository, which must therefore be public.
+Pre-releases (`vX.Y.Z-label`) are never offered.

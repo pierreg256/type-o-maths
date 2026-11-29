@@ -3,12 +3,13 @@
   import { renderDocument } from '@render/markdown'
   import type { ConfigError } from '@render/frontmatter'
   import { DEFAULT_PAPER, type Paper } from '@render/paper'
-  import type { ConfigLayerData, LibraryState, MenuCommand } from '@shared/api'
+  import type { ConfigLayerData, LibraryState, MenuCommand, UpdateInfo } from '@shared/api'
   import Editor from './Editor.svelte'
   import Preview from './Preview.svelte'
   import Symbols from './Symbols.svelte'
   import Library from './Library.svelte'
   import QuickOpen from './QuickOpen.svelte'
+  import UpdateDialog from './UpdateDialog.svelte'
 
   const AUTOSAVE_DELAY_MS = 1000
   const SCROLL_LOCK_MS = 150
@@ -40,6 +41,10 @@
   let showQuickOpen = $state(false)
   let library = $state<LibraryState>({ root: null, tree: null })
   let libraryPanel = $state<Library | undefined>()
+  let update = $state<UpdateInfo | null>(null)
+  let showUpdate = $state(false)
+  let updateReceived = $state(0)
+  let updateTotal = $state(0)
   let lineCount = $state(1)
   let ready = $state(false)
 
@@ -395,6 +400,14 @@
     })
     window.api.onLibraryTrashed(handleTrashed)
     void window.api.getLibrary().then((state) => (library = state))
+    window.api.onUpdateAvailable((info) => (update = info))
+    window.api.onUpdateProgress((progress) => {
+      updateReceived = progress.received
+      updateTotal = progress.total
+    })
+    void window.api.currentUpdate().then((info) => {
+      if (info) update = info
+    })
     window.addEventListener('focus', () => void refreshConfig())
     window.api.onBeforeClose(async () => {
       if (await settleChanges()) window.api.closeConfirmed()
@@ -452,6 +465,18 @@
   </main>
   </div>
 
+  {#if showUpdate && update}
+    <UpdateDialog
+      {update}
+      received={updateReceived}
+      total={updateTotal}
+      onClose={() => {
+        showUpdate = false
+        editor.focus()
+      }}
+    />
+  {/if}
+
   {#if showQuickOpen}
     <QuickOpen
       hasLibrary={library.root !== null}
@@ -479,6 +504,11 @@
     {/if}
     {#if refErrors > 0}
       <span class="errors">{refErrors} equation {refErrors === 1 ? 'reference' : 'references'} to fix</span>
+    {/if}
+    {#if update}
+      <button class="bar-button update-button" onclick={() => (showUpdate = true)} title="A new version is available">
+        Update to {update.version}
+      </button>
     {/if}
     <button class="bar-button" class:on={showSymbols} onclick={toggleSymbols} title="Symbols (⌘⇧P)">Symbols</button>
     {#if exportError}
