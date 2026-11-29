@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { LibraryAction, LibraryState, MenuCommand, TypeOMathsApi } from '@shared/api'
+import type { LibraryAction, LibraryState, MenuCommand, TypeOMathsApi, UpdateInfo } from '@shared/api'
 
 const api: TypeOMathsApi = {
   loadInitial: () => ipcRenderer.invoke('doc:load-initial'),
@@ -31,6 +31,16 @@ const api: TypeOMathsApi = {
   },
   onLibraryTrashed: (callback) => {
     ipcRenderer.on('library:trashed', (_event, path: string) => callback(path))
+  },
+  currentUpdate: () => ipcRenderer.invoke('update:current'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  openUpdatePage: () => ipcRenderer.invoke('update:open-page'),
+  onUpdateAvailable: (callback) => {
+    ipcRenderer.on('update:available', (_event, info: UpdateInfo) => callback(info))
+  },
+  onUpdateProgress: (callback) => {
+    ipcRenderer.on('update:progress', (_event, progress: { received: number; total: number }) => callback(progress))
   },
   onMenuCommand: (callback) => {
     ipcRenderer.on('menu', (_event, command: MenuCommand) => callback(command))

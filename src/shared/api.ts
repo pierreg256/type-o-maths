@@ -55,6 +55,18 @@ export interface LibraryAction {
   path: string
 }
 
+/** A newer version found on GitHub. */
+export interface UpdateInfo {
+  version: string
+  currentVersion: string
+  /** Release notes (Markdown, from the changelog). */
+  notes: string
+  /** False when there is no installer for this computer: offer the download page instead. */
+  canInstall: boolean
+  platform: 'mac' | 'windows' | 'other'
+  downloaded: boolean
+}
+
 /** What the hidden print window renders. */
 export interface PrintJob {
   source: string
@@ -110,6 +122,16 @@ export interface TypeOMathsApi {
   onLibraryAction(callback: (action: LibraryAction) => void): void
   /** A chapter or exercise went to the Trash. */
   onLibraryTrashed(callback: (path: string) => void): void
-  onMenuCommand(callback: (command: MenuCommand) => void): void
+  /** The update already found, if any (the app may have started before the renderer listened). */
+  currentUpdate(): Promise<UpdateInfo | null>
+  /** Downloads the installer and checks it. Rejects with a message the student can read. */
+  downloadUpdate(): Promise<void>
+  /** Quits (saving as usual), then opens (macOS) or runs (Windows) the installer. */
+  installUpdate(): Promise<void>
+  /** Opens the release page in the browser. */
+  openUpdatePage(): Promise<void>
+  onUpdateAvailable(callback: (info: UpdateInfo) => void): void
+  onUpdateProgress(callback: (progress: { received: number; total: number }) => void): void
+    onMenuCommand(callback: (command: MenuCommand) => void): void
   onBeforeClose(callback: () => void): void
 }
