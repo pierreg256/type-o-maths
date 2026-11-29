@@ -203,6 +203,36 @@ pre { margin: 0; overflow: auto; tab-size: 2; }
 }
 .guide-content :not(pre) > code, kbd { font-size: .9em; color: var(--accent-dark); }
 
+/* Sub-sections of a guide chapter (Getting started). */
+.guide-content h3 {
+  margin: 2rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.guide-content h2 + h3 { margin-top: 1.1rem; }
+
+.guide-figure {
+  margin-top: 1.25rem;
+  padding: 1rem 0;
+  border-block: 1px solid var(--border);
+  text-align: center;
+}
+.guide-figure img { width: min(100%, 22rem); height: auto; margin-inline: auto; }
+.guide-figure figcaption { margin-top: .6rem; font: italic 1rem/1.4 var(--display); color: var(--muted); }
+
+/* Getting started tables: two columns of examples, and the shortcut table. */
+.syntax-table.pairs thead th:first-child { width: 46%; }
+.syntax-table.pairs thead th:nth-child(2) { width: auto; }
+.syntax-table.shortcuts thead th:first-child { width: 42%; }
+.syntax-table.shortcuts thead th:nth-child(2) { width: 24%; }
+.guide-content pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.exercise-list { margin-top: 1rem; border-top: 1px solid var(--border); }
+.exercise-list div { padding: .9rem 0; border-bottom: 1px solid var(--border); }
+.exercise-list dt { font: 1.3rem/1.25 var(--display); }
+.exercise-list dd { margin-top: .3rem; color: var(--muted); }
+
 @media (max-width: 670px) {
   .wrap { width: calc(100% - 2rem); }
   .header-inner { min-height: 4rem; flex-wrap: wrap; gap: .3rem 1rem; padding-block: .45rem; }
