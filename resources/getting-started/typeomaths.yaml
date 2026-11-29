@@ -1,0 +1,9 @@
+# Settings shared by every exercise of this library.
+# Each exercise can override them in the block between --- at its top.
+author: Your Name
+class: MPSI 2
+header:
+  left: "{author} — {class}"
+  right: "{title}"
+footer:
+  center: "{page} / {pages}"

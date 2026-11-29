@@ -470,6 +470,10 @@
       void libraryPanel?.startEditing(action)
     })
     window.api.onLibraryTrashed(handleTrashed)
+    window.api.onLibraryOpen((target) => {
+      if (!showLibrary) toggleLibrary()
+      void openPath(target)
+    })
     void window.api.getLibrary().then((state) => (library = state))
     window.api.onUpdateAvailable((info) => (update = info))
     window.api.onUpdateProgress((progress) => {

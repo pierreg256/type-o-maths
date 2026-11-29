@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" font-family="Georgia, serif" font-size="16">
+  <polygon points="20,200 380,200 380,60" fill="#ece8f4" stroke="#333" stroke-width="2"/>
+  <path d="M330 200 A 50 50 0 0 0 326.6 181.6" fill="none" stroke="#333" stroke-width="1.5"/>
+  <text x="300" y="192">α</text>
+  <g transform="rotate(-21.25 220 137)">
+    <rect x="190" y="107" width="60" height="38" fill="#55339a" rx="3"/>
+  </g>
+  <line x1="220" y1="126" x2="220" y2="196" stroke="#c0392b" stroke-width="3"/>
+  <polygon points="220,206 214,192 226,192" fill="#c0392b"/>
+  <text x="228" y="190" fill="#c0392b" font-style="italic">P</text>
+  <line x1="220" y1="126" x2="197" y2="67" stroke="#1f4e9c" stroke-width="3"/>
+  <polygon points="193,57 192,72 204,68" fill="#1f4e9c"/>
+  <text x="172" y="70" fill="#1f4e9c" font-style="italic">R</text>
+</svg>

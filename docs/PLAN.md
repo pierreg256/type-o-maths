@@ -351,6 +351,18 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Installeurs `.dmg` (Apple Silicon + Intel) et `.exe`.
 - Bibliothèque d'exemple « Getting started » qui montre toutes les fonctionnalités.
 - Notice d'installation (autoriser une app non signée sur Mac et Windows).
+- Réalisé :
+  - installeurs et notice : depuis la v0.2 (release CI, README et site) ;
+  - **icône** « double page + intégrale » (voir `DESIGN.md`) : source `design/app-icon.svg`,
+    rendue en `build/icon.png` 1024 px par `scripts/render-icon.cjs` ; electron-builder en tire le
+    `.icns` (Mac) et le `.ico` (Windows) ; utilisée aussi pour le Dock et la fenêtre en
+    développement ;
+  - **bibliothèque « Getting started »** (`resources/getting-started`, embarquée dans l'application) :
+    *Help → Open Getting Started Library* ou le bouton du panneau vide. Copiée une seule fois dans
+    Documents (`Type-o-maths Getting Started`) puis rouverte telle quelle, avec les modifications de
+    l'élève ; confirmation avant de remplacer la bibliothèque en cours. Dix pages : premiers pas,
+    réglages et PDF, équations, notation physique, aide à la saisie, images, graphes, deux exercices
+    complets. Un test vérifie que chaque page se rend sans aucune erreur.
 
 ### Plus tard
 - Exports `.tex`, `.docx`, `.html`.

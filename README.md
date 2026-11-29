@@ -52,6 +52,16 @@ The installers are not code-signed: the first time, macOS needs right-click → 
 
 Local packaging: `npm run package:mac` or `npm run package:win` (output in `release/`).
 
+The app icon is drawn in [design/app-icon.svg](design/app-icon.svg). After changing it, render the
+1024 px PNG that electron-builder turns into the Mac and Windows icons:
+
+```bash
+npx electron scripts/render-icon.cjs design/app-icon.svg build/icon.png
+```
+
+The *Getting started* example library lives in [resources/getting-started](resources/getting-started);
+it ships with the app and opens from *Help → Open Getting Started Library*.
+
 ### Updates
 
 The installed app checks GitHub for a newer release a few seconds after starting, then every

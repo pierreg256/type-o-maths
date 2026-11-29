@@ -9,7 +9,7 @@ import { loadSettings, saveSettings, type Settings } from './settings'
 import { WELCOME_DOCUMENT } from './welcome'
 import { loadConfigLayers } from './config'
 import { registerPrintIpc, renderPdf } from './pdf'
-import { registerLibraryIpc, watchLibrary, type LibraryContext } from './libraryIpc'
+import { openGettingStarted, registerLibraryIpc, watchLibrary, type LibraryContext } from './libraryIpc'
 import { isInside } from './library'
 import { checkForUpdatesNow, registerUpdater } from './updater'
 import { IMAGE_EXTENSION, saveImage, ImageError } from './images'
@@ -253,6 +253,11 @@ function buildMenu(): void {
         // On macOS, "About" lives in the application menu.
         ...(isMac ? [] : [{ id: 'help-about', label: `About ${APP_NAME}`, click: () => void showAbout() }, checkUpdates]),
         {
+          id: 'help-getting-started',
+          label: 'Open Getting Started Library',
+          click: () => void openGettingStarted(libraryContext)
+        },
+        {
           label: 'Release Notes',
           click: () => void shell.openExternal('https://github.com/pierreg256/type-o-maths/blob/main/CHANGELOG.md')
         }
@@ -425,8 +430,16 @@ function loadRendererPage(win: BrowserWindow, page: string): Promise<void> {
   return win.loadFile(join(import.meta.dirname, '../renderer', page))
 }
 
+/** Icon for the dock and the window when running from the sources (installers embed theirs). */
+function devIcon(): string | undefined {
+  if (app.isPackaged) return undefined
+  const path = join(app.getAppPath(), 'build', 'icon.png')
+  return existsSync(path) ? path : undefined
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
+    icon: devIcon(),
     width: 1400,
     height: 900,
     minWidth: 800,
@@ -480,6 +493,8 @@ app.whenReady().then(() => {
     version: '',
     copyright: 'Markdown + LaTeX editor for physics exercises'
   })
+  const icon = devIcon()
+  if (icon && process.platform === 'darwin') app.dock?.setIcon(icon)
   settings = loadSettings()
   nativeTheme.themeSource = settings.appearance
   registerIpc()

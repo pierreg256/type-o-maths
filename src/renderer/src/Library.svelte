@@ -265,6 +265,8 @@
       <p><strong>Library</strong></p>
       <p>Choose a folder when you’re ready to organize your exercises by chapter.</p>
       <button class="primary" onclick={onChoose}>Choose Library Folder…</button>
+      <p class="library-or">New to Type-o-maths?</p>
+      <button class="bar-button" onclick={() => void window.api.openGettingStarted()}>Open the Getting Started library</button>
     </div>
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions -->

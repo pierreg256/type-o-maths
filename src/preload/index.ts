@@ -17,6 +17,10 @@ const api: TypeOMathsApi = {
   getLibrary: () => ipcRenderer.invoke('library:get'),
   chooseLibrary: () => ipcRenderer.invoke('library:choose'),
   openPath: (path) => ipcRenderer.invoke('library:open', path),
+  openGettingStarted: () => ipcRenderer.invoke('library:getting-started'),
+  onLibraryOpen: (callback) => {
+    ipcRenderer.on('library:open-request', (_event, path: string) => callback(path))
+  },
   createExercise: (folder, name) => ipcRenderer.invoke('library:create-exercise', folder, name),
   createChapter: (parent, name) => ipcRenderer.invoke('library:create-chapter', parent, name),
   renameEntry: (path, newName) => ipcRenderer.invoke('library:rename', path, newName),

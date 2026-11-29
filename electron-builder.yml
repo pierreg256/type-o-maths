@@ -4,6 +4,9 @@ appId: io.github.pierreg256.typeomaths
 productName: Type-o-maths
 copyright: Copyright © 2026 pierreg256
 
+# The app icon: build/icon.png (1024×1024, rendered from design/app-icon.svg with
+# `npx electron scripts/render-icon.cjs design/app-icon.svg build/icon.png`).
+# electron-builder makes the macOS .icns and the Windows .ico from it.
 directories:
   output: release
   buildResources: build
@@ -12,6 +15,11 @@ directories:
 files:
   - out/**
   - package.json
+
+# The "Getting started" example library, copied to Documents when the student opens it.
+extraResources:
+  - from: resources/getting-started
+    to: getting-started
 
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
