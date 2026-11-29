@@ -65,6 +65,7 @@ test('wraps a command typed in plain text between dollars', async () => {
 
 test('inserts a numbered equation and references it', async () => {
   await clickMenu('insert-numbered-equation')
+  await expect.poll(source).toBe('$$\nformula\n$$ {#eq:label}\n')
   await page.keyboard.type('F = m a')
   await page.keyboard.press('Tab')
   await page.keyboard.type('newton')
@@ -114,6 +115,8 @@ test('inserts inline and display maths around the selection', async () => {
   await page.keyboard.press('ControlOrMeta+End')
   await page.keyboard.type(' then')
   await clickMenu('insert-display-math')
+  // Menu commands reach the page asynchronously: wait for the block before typing in it.
+  await expect.poll(source).toBe('$x^2$ then\n\n$$\n\n$$\n')
   await page.keyboard.type('y = 2')
   await expect.poll(source).toBe('$x^2$ then\n\n$$\ny = 2\n$$\n')
   await expect(page.locator('.tom-doc .katex-display')).toHaveCount(1)
