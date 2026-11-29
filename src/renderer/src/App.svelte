@@ -1,0 +1,268 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { renderDocument } from '@render/markdown'
+  import type { MenuCommand } from '@shared/api'
+  import Editor from './Editor.svelte'
+  import Preview from './Preview.svelte'
+
+  const AUTOSAVE_DELAY_MS = 1000
+  const SCROLL_LOCK_MS = 150
+
+  type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error'
+
+  let editor: Editor
+  let preview: Preview
+
+  let content = ''
+  let savedContent = ''
+  let path = $state<string | null>(null)
+  let status = $state<SaveStatus>('saved')
+  let saveError = $state('')
+  let html = $state('')
+  let mathErrors = $state(0)
+  let lineCount = $state(1)
+  let ready = $state(false)
+
+  let renderFrame = 0
+  let autosaveTimer: ReturnType<typeof setTimeout> | undefined
+
+  // Split ratio, remembered per machine.
+  let split = $state(readSplit())
+  let dragging = $state(false)
+
+  function readSplit(): number {
+    try {
+      const value = Number(localStorage.getItem('split'))
+      return value >= 0.2 && value <= 0.8 ? value : 0.5
+    } catch {
+      return 0.5
+    }
+  }
+
+  const fileName = $derived(path ? path.split(/[\\/]/).pop()! : 'Untitled')
+  const statusLabel = $derived(
+    status === 'saving'
+      ? 'Saving…'
+      : status === 'error'
+        ? 'Not saved'
+        : status === 'unsaved'
+          ? path
+            ? 'Edited'
+            : 'Not saved yet — press ⌘S'
+          : 'Saved'
+  )
+
+  function isDirty(): boolean {
+    return content !== savedContent
+  }
+
+  function reportState(): void {
+    window.api.setDocumentState({ path, dirty: isDirty() })
+  }
+
+  function scheduleRender(): void {
+    if (renderFrame) return
+    renderFrame = requestAnimationFrame(() => {
+      renderFrame = 0
+      const result = renderDocument(content)
+      html = result.html
+      mathErrors = result.mathErrors
+      lineCount = editor.lineCount()
+    })
+  }
+
+  function handleChange(text: string): void {
+    const wasDirty = isDirty()
+    content = text
+    scheduleRender()
+    if (isDirty() !== wasDirty) reportState()
+    if (isDirty()) {
+      status = 'unsaved'
+      clearTimeout(autosaveTimer)
+      if (path) autosaveTimer = setTimeout(() => void save(), AUTOSAVE_DELAY_MS)
+    } else {
+      status = 'saved'
+    }
+  }
+
+  function load(doc: { path: string | null; content: string }, dirty = false): void {
+    clearTimeout(autosaveTimer)
+    path = doc.path
+    content = doc.content
+    savedContent = dirty ? '' : doc.content
+    status = dirty ? 'unsaved' : 'saved'
+    editor.setDocument(doc.content)
+    scheduleRender()
+    reportState()
+    editor.focus()
+  }
+
+  /** Saves the current document. Returns false if the user cancelled or saving failed. */
+  async function save(forceDialog = false): Promise<boolean> {
+    clearTimeout(autosaveTimer)
+    const snapshot = content
+    try {
+      if (!path || forceDialog) {
+        const newPath = await window.api.saveFileAs(snapshot)
+        if (!newPath) return false
+        path = newPath
+      } else {
+        if (!isDirty()) return true
+        status = 'saving'
+        await window.api.saveFile(path, snapshot)
+      }
+      savedContent = snapshot
+      status = isDirty() ? 'unsaved' : 'saved'
+      saveError = ''
+      reportState()
+      return true
+    } catch (err) {
+      status = 'error'
+      saveError = err instanceof Error ? err.message : String(err)
+      return false
+    }
+  }
+
+  /** Makes sure unsaved work is kept or explicitly discarded before replacing the document. */
+  async function settleChanges(): Promise<boolean> {
+    if (!isDirty()) return true
+    if (path) return save()
+    const choice = await window.api.confirmDiscard()
+    if (choice === 'cancel') return false
+    if (choice === 'save') return save()
+    return true
+  }
+
+  async function handleMenu(command: MenuCommand): Promise<void> {
+    switch (command) {
+      case 'new':
+        if (await settleChanges()) load({ path: null, content: '' })
+        break
+      case 'open': {
+        if (!(await settleChanges())) return
+        const doc = await window.api.openFile()
+        if (doc) load(doc)
+        break
+      }
+      case 'save':
+        await save()
+        break
+      case 'save-as':
+        await save(true)
+        break
+    }
+  }
+
+  // ---- Scroll synchronisation -------------------------------------------------------
+  let scrollDriver: 'editor' | 'preview' | null = null
+  let scrollDriverUntil = 0
+
+  function claimScroll(side: 'editor' | 'preview'): boolean {
+    const now = performance.now()
+    if (scrollDriver && scrollDriver !== side && now < scrollDriverUntil) return false
+    scrollDriver = side
+    scrollDriverUntil = now + SCROLL_LOCK_MS
+    return true
+  }
+
+  function atEnd(el: HTMLElement | undefined): boolean {
+    return !!el && el.scrollHeight - el.clientHeight - el.scrollTop < 2 && el.scrollTop > 0
+  }
+
+  function syncPreviewToEditor(): void {
+    preview?.scrollToLine(editor.topLine(), atEnd(editor.scroller()))
+  }
+
+  function handleEditorScroll(): void {
+    if (claimScroll('editor')) syncPreviewToEditor()
+  }
+
+  function handlePreviewScroll(): void {
+    if (!claimScroll('preview')) return
+    const scroller = preview.scroller()
+    if (atEnd(scroller)) {
+      const el = editor.scroller()
+      if (el) el.scrollTop = el.scrollHeight
+    } else {
+      editor.scrollToLine(preview.topLine())
+    }
+  }
+
+  function handleRendered(): void {
+    // Keep the preview aligned with the editor when the content changes height.
+    if (scrollDriver !== 'preview' || performance.now() >= scrollDriverUntil) {
+      requestAnimationFrame(syncPreviewToEditor)
+    }
+  }
+
+  // ---- Split resizing ---------------------------------------------------------------
+  let main: HTMLElement
+
+  function startDrag(event: PointerEvent): void {
+    dragging = true
+    ;(event.target as HTMLElement).setPointerCapture(event.pointerId)
+  }
+
+  function drag(event: PointerEvent): void {
+    if (!dragging) return
+    const rect = main.getBoundingClientRect()
+    split = Math.min(0.8, Math.max(0.2, (event.clientX - rect.left) / rect.width))
+  }
+
+  function endDrag(): void {
+    if (!dragging) return
+    dragging = false
+    try {
+      localStorage.setItem('split', String(split))
+    } catch {
+      // Storage unavailable: the ratio is simply not remembered.
+    }
+  }
+
+  function resetSplit(): void {
+    split = 0.5
+    endDrag()
+  }
+
+  onMount(() => {
+    window.api.onMenuCommand((command) => void handleMenu(command))
+    window.api.onBeforeClose(async () => {
+      if (await settleChanges()) window.api.closeConfirmed()
+    })
+    void window.api.loadInitial().then((doc) => {
+      load(doc)
+      ready = true
+    })
+  })
+</script>
+
+<div class="app" class:dragging>
+  <main bind:this={main} style:--split={split}>
+    <section class="pane source" aria-label="Markdown source">
+      <Editor bind:this={editor} onChange={handleChange} onScroll={handleEditorScroll} />
+    </section>
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <div
+      class="divider"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize panes"
+      onpointerdown={startDrag}
+      onpointermove={drag}
+      onpointerup={endDrag}
+      ondblclick={resetSplit}
+    ></div>
+    <section class="pane rendered" aria-label="Preview">
+      <Preview bind:this={preview} {html} {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
+    </section>
+  </main>
+
+  <footer class="statusbar" class:hidden={!ready}>
+    <span class="file" title={path ?? ''}>{fileName}</span>
+    <span class="status status-{status}" title={saveError}>{statusLabel}</span>
+    <span class="spacer"></span>
+    {#if mathErrors > 0}
+      <span class="errors">{mathErrors} formula {mathErrors === 1 ? 'error' : 'errors'}</span>
+    {/if}
+  </footer>
+</div>

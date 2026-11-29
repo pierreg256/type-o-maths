@@ -1,0 +1,14 @@
+{
+  "extends": "@tsconfig/svelte/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "paths": { "@shared/*": ["./src/shared/*"], "@render/*": ["./src/render/*"] }
+  },
+  "include": ["src/renderer/src/**/*", "src/render/**/*", "src/shared/**/*", "tests/**/*"]
+}
