@@ -103,9 +103,31 @@ function buildMenu(): void {
         ...(app.isPackaged ? [] : [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }])
       ]
     },
-    { role: 'windowMenu' }
+    { role: 'windowMenu' },
+    {
+      role: 'help',
+      submenu: [
+        // On macOS, "About" lives in the application menu.
+        ...(isMac ? [] : [{ id: 'help-about', label: `About ${APP_NAME}`, click: () => void showAbout() }]),
+        {
+          label: 'Release Notes',
+          click: () => void shell.openExternal('https://github.com/pierreg256/type-o-maths/blob/main/CHANGELOG.md')
+        }
+      ]
+    }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+async function showAbout(): Promise<void> {
+  const options = {
+    type: 'info' as const,
+    title: `About ${APP_NAME}`,
+    message: `${APP_NAME} ${app.getVersion()}`,
+    detail: `Markdown + LaTeX editor for physics exercises.\nElectron ${process.versions.electron}`
+  }
+  if (mainWindow) await dialog.showMessageBox(mainWindow, options)
+  else await dialog.showMessageBox(options)
 }
 
 function registerIpc(): void {
@@ -265,6 +287,12 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   app.setName(APP_NAME)
+  app.setAboutPanelOptions({
+    applicationName: APP_NAME,
+    applicationVersion: app.getVersion(),
+    version: '',
+    copyright: 'Markdown + LaTeX editor for physics exercises'
+  })
   settings = loadSettings()
   nativeTheme.themeSource = settings.appearance
   registerIpc()

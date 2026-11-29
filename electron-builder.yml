@@ -1,0 +1,39 @@
+# Installers for Mac (.dmg) and Windows (.exe). Not code-signed (see docs/PLAN.md):
+# the first launch needs to be allowed by hand.
+appId: io.github.pierreg256.typeomaths
+productName: Type-o-maths
+copyright: Copyright © 2026 pierreg256
+
+directories:
+  output: release
+  buildResources: build
+
+# electron-vite bundles everything into out/: no node_modules in the app.
+files:
+  - out/**
+  - package.json
+
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+mac:
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  # No Apple Developer certificate: build an unsigned app.
+  identity: null
+
+dmg:
+  title: ${productName} ${version}
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Type-o-maths

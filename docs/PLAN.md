@@ -42,6 +42,15 @@ scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
 - Identité des commits : `pierreg256 <495169+pierreg256@users.noreply.github.com>` (configurée localement dans le dépôt, sans toucher à la configuration git globale).
 - Authentification git limitée à ce dépôt : un credential helper local utilise le jeton `gh` du compte `pierreg256`, quel que soit le compte `gh` actif.
 - Branche principale `main` ; une branche par étape (`step-1-core`, …) fusionnée une fois l'étape validée.
+- **Versionnage sémantique** (`MAJEUR.MINEUR.CORRECTIF`) : jusqu'à la 1.0.0, chaque étape du plan
+  est une version mineure (étape 1 = 0.1.0, étape 2 = 0.2.0…). Les changements sont notés dans
+  `CHANGELOG.md` (format *Keep a Changelog*) ; `npm version` vérifie que la version y figure,
+  puis crée le commit « Release vX.Y.Z » et le tag `vX.Y.Z`.
+- **CI de release** (GitHub Actions, `.github/workflows/release.yml`) : à chaque tag `vX.Y.Z`,
+  construction des installeurs Mac (`.dmg` Apple Silicon + Intel) et Windows (`.exe` x64),
+  test de fumée de l'app empaquetée (lancement, rendu, export PDF), puis publication d'une
+  release GitHub avec la section du changelog. Un tag `vX.Y.Z-label` crée une pré-version.
+  Le lancement manuel (« Run workflow ») construit les installeurs sans rien publier.
 
 ### Architecture
 
