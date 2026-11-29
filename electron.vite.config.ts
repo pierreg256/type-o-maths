@@ -17,6 +17,11 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: shared },
-    plugins: [svelte()]
+    plugins: [svelte()],
+    build: {
+      rollupOptions: {
+        input: { index: resolve('src/renderer/index.html'), print: resolve('src/renderer/print.html') }
+      }
+    }
   }
 })

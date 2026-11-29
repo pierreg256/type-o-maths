@@ -21,6 +21,7 @@
     "@types/node": "^26.6.6",
     "electron": "^42.11.18",
     "electron-vite": "^6.0.0",
+    "pdfjs-dist": "^6.5.438",
     "svelte": "^5.59.1",
     "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",
@@ -41,6 +42,7 @@
     "codemirror": "^6.0.2",
     "katex": "^0.19.1",
     "markdown-it": "^15.0.3",
-    "morphdom": "^2.7.8"
+    "morphdom": "^2.7.8",
+    "yaml": "^2.9.1"
   }
 }

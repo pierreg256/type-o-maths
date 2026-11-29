@@ -6,6 +6,8 @@ import { basename, dirname, join } from 'node:path'
 import type { Appearance, DiscardChoice, MenuCommand, OpenedDocument } from '@shared/api'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import { WELCOME_DOCUMENT } from './welcome'
+import { loadConfigLayers } from './config'
+import { registerPrintIpc, renderPdf } from './pdf'
 
 // Isolated profile for automated tests.
 if (process.env.TOM_USER_DATA) app.setPath('userData', process.env.TOM_USER_DATA)
@@ -46,9 +48,9 @@ function updateTitle(): void {
 }
 
 /** Writes through a temporary file so a crash never leaves a half-written exercise. */
-async function writeAtomically(path: string, content: string): Promise<void> {
+async function writeAtomically(path: string, content: string | Uint8Array): Promise<void> {
   const temp = join(dirname(path), `.${basename(path)}.tmp`)
-  await writeFile(temp, content, 'utf8')
+  await writeFile(temp, content)
   await rename(temp, path)
 }
 
@@ -153,6 +155,32 @@ function registerIpc(): void {
     return path
   })
 
+  // The renderer may only point at documents the user opened or saved.
+  const knownPath = (path: unknown): string | null =>
+    typeof path === 'string' && grantedPaths.has(path) ? path : null
+
+  ipcMain.handle('doc:config', (_event, path: unknown) => loadConfigLayers(knownPath(path)))
+
+  ipcMain.handle('doc:export-pdf', async (_event, source: string, path: unknown): Promise<string | null> => {
+    if (!mainWindow) return null
+    const documentPath = knownPath(path)
+    const defaultPath = documentPath
+      ? documentPath.replace(/\.(md|markdown)$/i, '') + '.pdf'
+      : join(app.getPath('documents'), 'Untitled.pdf')
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    })
+    if (result.canceled || !result.filePath) return null
+    const pdfPath = result.filePath.toLowerCase().endsWith('.pdf') ? result.filePath : `${result.filePath}.pdf`
+
+    const layers = await loadConfigLayers(documentPath)
+    const pdf = await renderPdf({ source, layers }, preloadPath(), (win) => loadRendererPage(win, 'print.html'))
+    await writeAtomically(pdfPath, pdf)
+    if (!process.env.TOM_NO_OPEN) void shell.openPath(pdfPath)
+    return pdfPath
+  })
+
   ipcMain.handle('doc:confirm-discard', async (): Promise<DiscardChoice> => {
     if (!mainWindow) return 'cancel'
     const { response } = await dialog.showMessageBox(mainWindow, {
@@ -177,6 +205,17 @@ function registerIpc(): void {
   })
 }
 
+function preloadPath(): string {
+  return join(import.meta.dirname, '../preload/index.cjs')
+}
+
+function loadRendererPage(win: BrowserWindow, page: string): Promise<void> {
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
+    return win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${page}`)
+  }
+  return win.loadFile(join(import.meta.dirname, '../renderer', page))
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1400,
@@ -187,7 +226,7 @@ function createWindow(): void {
     title: APP_NAME,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1f22' : '#f4f4f2',
     webPreferences: {
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      preload: preloadPath(),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false
@@ -221,11 +260,7 @@ function createWindow(): void {
     mainWindow = null
   })
 
-  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    void mainWindow.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  void loadRendererPage(mainWindow, 'index.html')
 }
 
 app.whenReady().then(() => {
@@ -233,6 +268,7 @@ app.whenReady().then(() => {
   settings = loadSettings()
   nativeTheme.themeSource = settings.appearance
   registerIpc()
+  registerPrintIpc()
   buildMenu()
   createWindow()
 

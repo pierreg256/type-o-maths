@@ -1,5 +1,6 @@
 import { mount } from 'svelte'
 import 'katex/dist/katex.min.css'
+import '@render/theme/article.css'
 import './styles.css'
 import App from './App.svelte'
 

@@ -1,0 +1,236 @@
+/*
+ * "LaTeX article" theme, shared by the on-screen preview and the PDF.
+ * Everything that affects the printed result lives here, scoped to .tom-doc.
+ */
+
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: normal;
+  font-weight: normal;
+  src: url('./fonts/LM-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: italic;
+  font-weight: normal;
+  src: url('./fonts/LM-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: normal;
+  font-weight: bold;
+  src: url('./fonts/LM-bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: italic;
+  font-weight: bold;
+  src: url('./fonts/LM-bold-italic.woff2') format('woff2');
+}
+
+.tom-doc {
+  --tom-mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  color: #111111;
+  background: #ffffff;
+  font-family: 'Latin Modern', 'KaTeX_Main', 'Times New Roman', serif;
+  font-size: 11pt;
+  line-height: 1.42;
+  text-align: justify;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+}
+
+.tom-doc > :first-child {
+  margin-top: 0;
+}
+
+/* ---------- Title block (\maketitle) ---------- */
+.tom-titleblock {
+  text-align: center;
+  margin: 0 0 2.2em;
+}
+.tom-titleblock p {
+  margin: 0;
+}
+.tom-doc .tom-titleblock .tom-title {
+  text-align: center;
+  font-size: 17.28pt;
+  font-weight: normal;
+  margin: 0 0 0.7em;
+  line-height: 1.2;
+}
+.tom-subtitle {
+  font-size: 12pt;
+  font-style: italic;
+  margin-top: -0.4em !important;
+  margin-bottom: 0.7em !important;
+}
+.tom-byline,
+.tom-date {
+  font-size: 12pt;
+}
+.tom-byline + .tom-date {
+  margin-top: 0.5em !important;
+}
+
+/* ---------- Headings (\section, \subsection, \subsubsection) ---------- */
+.tom-doc h1,
+.tom-doc h2,
+.tom-doc h3,
+.tom-doc h4,
+.tom-doc h5,
+.tom-doc h6 {
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: left;
+  hyphens: manual;
+  break-after: avoid;
+}
+.tom-doc h1 {
+  font-size: 14.4pt;
+  margin: 1.5em 0 0.7em;
+}
+.tom-doc h2 {
+  font-size: 12pt;
+  margin: 1.4em 0 0.6em;
+}
+.tom-doc h3,
+.tom-doc h4,
+.tom-doc h5,
+.tom-doc h6 {
+  font-size: 11pt;
+  margin: 1.2em 0 0.5em;
+}
+
+/* ---------- Text blocks ---------- */
+.tom-doc p,
+.tom-doc ul,
+.tom-doc ol,
+.tom-doc blockquote,
+.tom-doc table,
+.tom-doc pre {
+  margin: 0 0 0.75em;
+}
+
+.tom-doc p {
+  orphans: 2;
+  widows: 2;
+}
+
+.tom-doc ul,
+.tom-doc ol {
+  padding-left: 2em;
+}
+.tom-doc li + li,
+.tom-doc li > ul,
+.tom-doc li > ol {
+  margin-top: 0.3em;
+}
+.tom-doc li > p {
+  margin-bottom: 0.3em;
+}
+.tom-doc ul > li::marker {
+  content: '•  ';
+}
+.tom-doc ul ul > li::marker {
+  content: '–  ';
+}
+
+.tom-doc blockquote {
+  margin-left: 1.5em;
+  margin-right: 1.5em;
+  padding: 0;
+  font-style: normal;
+}
+
+.tom-doc a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.5px;
+  text-underline-offset: 2px;
+}
+
+.tom-doc code {
+  font-family: var(--tom-mono);
+  font-size: 0.86em;
+}
+.tom-doc pre {
+  font-size: 0.95em;
+  text-align: left;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+
+.tom-doc hr {
+  border: none;
+  border-top: 0.5pt solid #000000;
+  margin: 1.4em 25%;
+}
+
+.tom-doc table {
+  border-collapse: collapse;
+  margin-left: auto;
+  margin-right: auto;
+  border-top: 1pt solid #000000;
+  border-bottom: 1pt solid #000000;
+  break-inside: avoid;
+}
+.tom-doc thead th {
+  border-bottom: 0.5pt solid #000000;
+}
+.tom-doc th,
+.tom-doc td {
+  padding: 0.25em 0.8em;
+  text-align: left;
+}
+
+.tom-doc img {
+  max-width: 100%;
+  break-inside: avoid;
+}
+
+/* ---------- Maths ---------- */
+.tom-doc .katex {
+  font-size: 1.08em;
+  text-indent: 0;
+}
+.tom-doc .math-display {
+  margin: 0.8em 0;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  break-inside: avoid;
+}
+.tom-doc .katex-display {
+  margin: 0;
+}
+
+/* LaTeX errors: visible, readable, and never breaking the rest of the page. */
+.tom-doc .math-error {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 6px;
+  border: 1px solid #e8b4ae;
+  border-radius: 4px;
+  background: #fdf1ef;
+  color: #a5281b;
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8em;
+  line-height: 1.35;
+  text-align: left;
+  vertical-align: middle;
+}
+.tom-doc .math-error-display {
+  display: flex;
+  margin: 0.8em 0;
+}
+.tom-doc .math-error-source {
+  color: #7c1d13;
+}
+.tom-doc .math-error-message {
+  font-size: 0.9em;
+  opacity: 0.85;
+}

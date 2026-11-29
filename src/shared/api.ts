@@ -5,7 +5,19 @@ export interface OpenedDocument {
   content: string
 }
 
-export type MenuCommand = 'new' | 'open' | 'save' | 'save-as'
+export type MenuCommand = 'new' | 'open' | 'save' | 'save-as' | 'export-pdf'
+
+/** A `typeomaths.yaml` file (or the front matter), as raw text. Mirrors @render/frontmatter. */
+export interface ConfigLayerData {
+  source: string
+  text: string
+}
+
+/** What the hidden print window renders. */
+export interface PrintJob {
+  source: string
+  layers: ConfigLayerData[]
+}
 
 export type DiscardChoice = 'save' | 'discard' | 'cancel'
 
@@ -25,6 +37,14 @@ export interface TypeOMathsApi {
   setDocumentState(state: { path: string | null; dirty: boolean }): void
   /** Confirms the window may close (after the renderer flushed or discarded changes). */
   closeConfirmed(): void
+  /** `typeomaths.yaml` files that apply to a document, from the outermost folder inwards. */
+  loadConfig(path: string | null): Promise<ConfigLayerData[]>
+  /** Asks where to save, renders the PDF and opens it. Resolves to the PDF path, or null when cancelled. */
+  exportPdf(source: string, documentPath: string | null): Promise<string | null>
+  /** Print window only: the document to render. */
+  getPrintJob(): Promise<PrintJob>
+  /** Print window only: rendering finished (fonts and images loaded). */
+  printReady(): void
   onMenuCommand(callback: (command: MenuCommand) => void): void
   onBeforeClose(callback: () => void): void
 }

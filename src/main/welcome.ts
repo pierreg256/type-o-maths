@@ -1,9 +1,12 @@
 /** Document shown on first launch, when no file has been opened yet. */
 export const WELCOME_DOCUMENT = `---
 title: Welcome to Type-o-maths
+subtitle: Physics exercises in Markdown and LaTeX
+date: today
 ---
 
-# Welcome to Type-o-maths
+The block between the two \`---\` lines at the top sets the title, author, date,
+header and footer of the PDF. Try adding a line \`author: Your Name\`.
 
 Write on the left, see the result on the right. Every change appears **instantly**.
 
@@ -30,4 +33,5 @@ A ball is dropped from a height $h = 20\\ \\mathrm{m}$ without initial speed.
 3. Compute $t_f$ with $g = 9{,}81\\ \\mathrm{m \\cdot s^{-2}}$.
 
 > **Tip:** use *File → Save* (⌘S / Ctrl+S) once, then every change is saved automatically.
+> *File → Export PDF* (⌘E / Ctrl+E) creates the PDF.
 `

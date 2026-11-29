@@ -9,6 +9,10 @@ const api: TypeOMathsApi = {
   confirmDiscard: () => ipcRenderer.invoke('doc:confirm-discard'),
   setDocumentState: (state) => ipcRenderer.send('doc:state', state),
   closeConfirmed: () => ipcRenderer.send('app:close-confirmed'),
+  loadConfig: (path) => ipcRenderer.invoke('doc:config', path),
+  exportPdf: (source, documentPath) => ipcRenderer.invoke('doc:export-pdf', source, documentPath),
+  getPrintJob: () => ipcRenderer.invoke('print:job'),
+  printReady: () => ipcRenderer.send('print:ready'),
   onMenuCommand: (callback) => {
     ipcRenderer.on('menu', (_event, command: MenuCommand) => callback(command))
   },
