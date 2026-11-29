@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -11,12 +11,12 @@ test.beforeEach(async () => {
   workDir = mkdtempSync(join(tmpdir(), 'tom-e2e-'))
   app = await electron.launch({
     args: ['.'],
-    env: { ...process.env, TOM_USER_DATA: join(workDir, 'profile') }
+    env: { ...process.env, TOM_USER_DATA: join(workDir, 'profile'), TOM_NO_OPEN: '1' }
   })
   page = await app.firstWindow()
   // Playwright forces a light colour scheme by default; let the app follow nativeTheme.
   await page.emulateMedia({ colorScheme: null })
-  await page.waitForSelector('.page .katex')
+  await page.waitForSelector('.tom-doc .katex')
 })
 
 test.afterEach(async () => {
@@ -36,7 +36,7 @@ async function replaceSource(text: string): Promise<void> {
 }
 
 test('shows the welcome document rendered on first launch', async () => {
-  await expect(page.locator('.page h1')).toHaveText('Welcome to Type-o-maths')
+  await expect(page.locator('.tom-title')).toHaveText('Welcome to Type-o-maths')
   await expect(page.locator('.statusbar .errors')).toHaveText('1 formula error')
   await page.screenshot({ path: 'test-results/welcome.png' })
 })
@@ -44,7 +44,7 @@ test('shows the welcome document rendered on first launch', async () => {
 test('updates the preview immediately while typing', async () => {
   await replaceSource('# Title\n\n')
   await page.keyboard.type('$F = ma$')
-  await expect(page.locator('.page .katex')).toHaveCount(1, { timeout: 500 })
+  await expect(page.locator('.tom-doc .katex')).toHaveCount(1, { timeout: 500 })
 
   // Latency between a keystroke and the preview update.
   await page.evaluate(() => {
@@ -54,7 +54,7 @@ test('updates the preview immediately while typing', async () => {
     new MutationObserver((_m, obs) => {
       obs.disconnect()
       w.latency = performance.now() - w.keyAt
-    }).observe(document.querySelector('.page')!, { subtree: true, childList: true, characterData: true })
+    }).observe(document.querySelector('.tom-doc')!, { subtree: true, childList: true, characterData: true })
   })
   await page.keyboard.type('x')
   await expect
@@ -66,14 +66,16 @@ test('updates the preview immediately while typing', async () => {
 
   const t0 = Date.now()
   await page.keyboard.type(' and $\\sqrt{2}$')
-  await expect(page.locator('.page .katex')).toHaveCount(2)
+  await expect(page.locator('.tom-doc .katex')).toHaveCount(2)
   expect(Date.now() - t0).toBeLessThan(2000)
 })
 
 test('keeps rendering after a LaTeX error', async () => {
   await replaceSource('Broken $\\frac{1}{$ and **still bold**')
-  await expect(page.locator('.page .math-error')).toHaveCount(1)
-  await expect(page.locator('.page strong')).toHaveText('still bold')
+  // Wait for the new render (the welcome document also has one error and two bold words).
+  await expect(page.locator('.tom-doc strong')).toHaveCount(1)
+  await expect(page.locator('.tom-doc strong')).toHaveText('still bold')
+  await expect(page.locator('.tom-doc .math-error')).toHaveCount(1)
 })
 
 test('saves with a dialog, then autosaves', async () => {
@@ -104,7 +106,7 @@ test('follows the dark appearance', async () => {
     .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
     .toBe('rgb(27, 28, 31)')
   // The page itself stays black on white.
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.page')!).backgroundColor)).toBe(
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet')!).backgroundColor)).toBe(
     'rgb(255, 255, 255)'
   )
   await page.screenshot({ path: 'test-results/welcome-dark.png' })
@@ -113,20 +115,76 @@ test('follows the dark appearance', async () => {
 test('scrolls the preview along with the editor', async () => {
   const sections = Array.from({ length: 40 }, (_, i) => `## Section ${i}\n\nText with $x_{${i}}$.\n`)
   await replaceSource(sections.join('\n'))
-  await expect(page.locator('.page h2')).toHaveCount(40)
+  await expect(page.locator('.tom-doc h2')).toHaveCount(40)
   await page.locator('.cm-scroller').evaluate((el) => (el.scrollTop = el.scrollHeight / 2))
   await expect.poll(() => page.locator('.preview').evaluate((el) => el.scrollTop)).toBeGreaterThan(200)
 
   // The heading at the top of the editor is the one at the top of the preview.
-  const editorTop = await page.evaluate(() => {
-    const scroller = document.querySelector('.cm-scroller')!.getBoundingClientRect()
-    const lines = [...document.querySelectorAll('.cm-line')].filter((l) => l.getBoundingClientRect().top >= scroller.top)
-    return lines.find((l) => l.textContent!.startsWith('## Section'))!.textContent!.replace('## ', '')
-  })
-  const previewTop = await page.evaluate(() => {
-    const scroller = document.querySelector('.preview')!.getBoundingClientRect()
-    return [...document.querySelectorAll('.page h2')].find((h) => h.getBoundingClientRect().top >= scroller.top)!
-      .textContent
-  })
-  expect(previewTop).toBe(editorTop)
+  const topHeadings = () =>
+    page.evaluate(() => {
+      const editor = document.querySelector('.cm-scroller')!.getBoundingClientRect()
+      const editorTop = [...document.querySelectorAll('.cm-line')]
+        .filter((l) => l.getBoundingClientRect().top >= editor.top)
+        .find((l) => l.textContent!.startsWith('## Section'))!
+        .textContent!.replace('## ', '')
+      const preview = document.querySelector('.preview')!.getBoundingClientRect()
+      const previewTop = [...document.querySelectorAll('.tom-doc h2')].find(
+        (h) => h.getBoundingClientRect().top >= preview.top
+      )!.textContent
+      return previewTop === editorTop ? 'aligned' : `${editorTop} vs ${previewTop}`
+    })
+  await expect.poll(topHeadings).toBe('aligned')
+})
+
+async function pdfText(file: string): Promise<{ pages: string[]; outline: string[] }> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)) }).promise
+  const pages: string[] = []
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent()
+    pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' ').replace(/\s+/g, ' '))
+  }
+  type Entry = { title: string; items: Entry[] }
+  const flatten = (entries: Entry[]): string[] => entries.flatMap((e) => [e.title, ...flatten(e.items ?? [])])
+  const outline = flatten(((await doc.getOutline()) ?? []) as Entry[])
+  return { pages, outline }
+}
+
+test('exports a PDF with title block, header, footer and library settings', async () => {
+  const chapter = join(workDir, 'Library', 'Mechanics')
+  mkdirSync(chapter, { recursive: true })
+  writeFileSync(
+    join(workDir, 'Library', 'typeomaths.yaml'),
+    'author: Léa\nclass: MPSI 2\nheader:\n  left: "{author} — {class}"\n  right: "{date}"\n'
+  )
+  const exercise = join(chapter, 'free-fall.md')
+  const filler = Array.from({ length: 30 }, (_, i) => `## Question ${i + 1}\n\nShow that $z(t) = \\frac{1}{2} g t^2$.\n`)
+  writeFileSync(exercise, `---\ntitle: Free fall\ndate: 2026-11-29\n---\n\n${filler.join('\n')}`)
+
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [filePath] })) as typeof dialog.showOpenDialog
+  }, exercise)
+  await clickMenu('file-open')
+  await expect(page.locator('.tom-title')).toHaveText('Free fall')
+  await expect(page.locator('.tom-running-header')).toContainText('Léa — MPSI 2')
+  await expect(page.locator('.tom-running-header')).toContainText('29 novembre 2026')
+  await page.screenshot({ path: 'test-results/sheet.png' })
+
+  const pdf = join(chapter, 'free-fall.pdf')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog
+  }, pdf)
+  await page.click('button.export')
+  await expect(page.locator('button.export')).toHaveText('Export PDF', { timeout: 20_000 })
+  expect(existsSync(pdf)).toBe(true)
+
+  const { pages, outline } = await pdfText(pdf)
+  expect(pages.length).toBeGreaterThan(1)
+  expect(pages[0]).toContain('Free fall')
+  expect(pages[0]).toContain('Léa — MPSI 2')
+  expect(pages[0]).toContain('29 novembre 2026')
+  pages.forEach((text, i) => expect(text).toContain(`${i + 1} / ${pages.length}`))
+  expect(outline).toContain('Question 1')
+  // The on-screen estimate matches the real page count.
+  await expect(page.locator('.tom-running-footer .tom-counter-pages')).toHaveText(String(pages.length))
 })

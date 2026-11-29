@@ -1,0 +1,103 @@
+# Builds the Mac and Windows installers for every version tag (vX.Y.Z) and publishes them
+# as a GitHub release, with the matching CHANGELOG.md section as release notes.
+# "Run workflow" (manual) builds the installers from any branch without publishing them.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            args: --mac
+            app: release/mac-arm64/Type-o-maths.app/Contents/MacOS/Type-o-maths
+            installers: release/*.dmg
+          - name: Windows
+            os: windows-latest
+            args: --win
+            app: release/win-unpacked/Type-o-maths.exe
+            installers: release/*.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check the tag matches a documented semantic version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$version is not a semantic version (X.Y.Z or X.Y.Z-label)"
+            exit 1
+          fi
+          node scripts/check-changelog.mjs
+
+      - name: Use the public npm registry
+        run: node scripts/use-public-registry.mjs
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+      - name: Build installers
+        run: npm run package -- ${{ matrix.args }}
+        env:
+          # No signing certificates: build unsigned installers.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Smoke test the packaged app (launch, render, export a PDF)
+        run: node e2e/packaged.check.mjs "${{ matrix.app }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          path: ${{ matrix.installers }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
+          prerelease=""
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Type-o-maths ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md \
+            $prerelease

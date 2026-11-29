@@ -4,7 +4,6 @@
 
   --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --code-font: 'SF Mono', ui-monospace, Menlo, Consolas, 'Cascadia Mono', monospace;
-  --page-font: 'KaTeX_Main', 'Latin Modern Roman', 'Times New Roman', serif;
 
   --bg: #f4f4f2;
   --editor-bg: #fcfcfb;
@@ -185,6 +184,32 @@ main {
   color: var(--status-error);
 }
 
+.export {
+  height: 20px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--editor-bg);
+  color: var(--editor-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.export:hover:not(:disabled) {
+  border-color: var(--divider-hover);
+}
+
+.export:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.export:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
 /* ---------- Editor (CodeMirror) ---------- */
 .cm-editor {
   background: var(--editor-bg);
@@ -304,154 +329,56 @@ main {
   padding: 28px 24px 40vh;
 }
 
-/* The page is always printed black on white, whatever the interface theme. */
-.page {
+/* The sheet is always black on white, whatever the interface theme.
+   Its geometry matches the PDF page (src/render/page.ts). */
+.sheet {
   color-scheme: light;
-  max-width: 210mm;
+  position: relative;
+  width: 210mm;
   min-height: 297mm;
   margin: 0 auto;
   padding: 25mm 22mm;
   background: #ffffff;
-  color: #111111;
   box-shadow: var(--page-shadow);
-  font-family: var(--page-font);
-  font-size: 16px;
-  line-height: 1.5;
-  overflow-wrap: break-word;
 }
 
-.page > :first-child {
-  margin-top: 0;
+.tom-running {
+  position: absolute;
+  left: 22mm;
+  right: 22mm;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1em;
+  font-family: 'Latin Modern', serif;
+  font-size: 9pt;
+  color: #333333;
+}
+.tom-running-header {
+  top: 0;
+  height: 25mm;
+  align-items: end;
+  padding-bottom: 5mm;
+}
+.tom-running-footer {
+  bottom: 0;
+  height: 25mm;
+  align-items: start;
+  padding-top: 6mm;
+}
+.tom-running-center {
+  text-align: center;
+}
+.tom-running-right {
+  text-align: right;
 }
 
-.page h1,
-.page h2,
-.page h3,
-.page h4 {
-  font-weight: 700;
-  line-height: 1.25;
-  margin: 1.6em 0 0.6em;
-}
-.page h1 {
-  font-size: 1.6em;
-}
-.page h2 {
-  font-size: 1.3em;
-}
-.page h3 {
-  font-size: 1.12em;
-}
-
-.page p,
-.page ul,
-.page ol,
-.page blockquote,
-.page table,
-.page pre {
-  margin: 0 0 0.9em;
-}
-
-.page ul,
-.page ol {
-  padding-left: 1.6em;
-}
-
-.page li + li {
-  margin-top: 0.25em;
-}
-
-.page blockquote {
-  margin-left: 0;
-  padding: 0.2em 0 0.2em 1em;
-  border-left: 3px solid #d4d4d4;
-  color: #444444;
-}
-
-.page a {
-  color: #1f4fa8;
-}
-
-.page code {
-  font-family: var(--code-font);
-  font-size: 0.85em;
-  background: #f3f3f3;
-  padding: 0.1em 0.3em;
-  border-radius: 3px;
-}
-
-.page pre {
-  background: #f6f6f6;
-  padding: 0.8em 1em;
-  border-radius: 4px;
-  overflow-x: auto;
-}
-
-.page pre code {
-  background: none;
-  padding: 0;
-}
-
-.page hr {
-  border: none;
-  border-top: 1px solid #cccccc;
-  margin: 1.5em 0;
-}
-
-.page table {
-  border-collapse: collapse;
-}
-
-.page th,
-.page td {
-  border: 1px solid #cccccc;
-  padding: 0.3em 0.7em;
-}
-
-.page img {
-  max-width: 100%;
-}
-
-.page .math-display {
-  margin: 0.9em 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.page .katex-display {
-  margin: 0;
-}
-
-.page .katex {
-  font-size: 1.1em;
-}
-
-/* LaTeX errors: visible, readable, and never breaking the rest of the page. */
-.page .math-error {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px 6px;
+.config-error {
+  margin: 0 0 1em;
+  padding: 6px 10px;
   border: 1px solid #e8b4ae;
   border-radius: 4px;
   background: #fdf1ef;
   color: #a5281b;
   font-family: var(--ui-font);
-  font-size: 0.8em;
-  vertical-align: middle;
-}
-
-.page .math-error-display {
-  display: flex;
-  margin: 0.9em 0;
-}
-
-.page .math-error-source {
-  background: none;
-  padding: 0;
-  color: #7c1d13;
-}
-
-.page .math-error-message {
-  font-size: 0.9em;
-  opacity: 0.85;
+  font-size: 12px;
 }

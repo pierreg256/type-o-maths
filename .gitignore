@@ -8,3 +8,4 @@ release/
 .claude/settings.local.json
 test-results/
 playwright-report/
+release/

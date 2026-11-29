@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { renderDocument } from '@render/markdown'
-  import type { MenuCommand } from '@shared/api'
+  import type { ConfigError } from '@render/frontmatter'
+  import type { ConfigLayerData, MenuCommand } from '@shared/api'
   import Editor from './Editor.svelte'
   import Preview from './Preview.svelte'
 
   const AUTOSAVE_DELAY_MS = 1000
   const SCROLL_LOCK_MS = 150
+  const RENDER_FALLBACK_MS = 50
 
   type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error'
 
@@ -19,11 +21,19 @@
   let status = $state<SaveStatus>('saved')
   let saveError = $state('')
   let html = $state('')
+  let headerHtml = $state('')
+  let footerHtml = $state('')
+  let lang = $state('fr')
+  let configErrors = $state<ConfigError[]>([])
+  let configLayers: ConfigLayerData[] = []
+  let exporting = $state(false)
+  let exportError = $state('')
   let mathErrors = $state(0)
   let lineCount = $state(1)
   let ready = $state(false)
 
   let renderFrame = 0
+  let renderTimer: ReturnType<typeof setTimeout> | undefined
   let autosaveTimer: ReturnType<typeof setTimeout> | undefined
 
   // Split ratio, remembered per machine.
@@ -60,15 +70,54 @@
     window.api.setDocumentState({ path, dirty: isDirty() })
   }
 
+  function render(): void {
+    cancelAnimationFrame(renderFrame)
+    clearTimeout(renderTimer)
+    renderFrame = 0
+    renderTimer = undefined
+    const result = renderDocument(content, configLayers)
+    html = result.html
+    headerHtml = result.headerHtml
+    footerHtml = result.footerHtml
+    lang = result.meta.lang
+    configErrors = result.configErrors
+    mathErrors = result.mathErrors
+    lineCount = editor.lineCount()
+  }
+
+  /**
+   * Renders on the next frame. Chromium pauses animation frames while the window is in the
+   * background, so a timer makes sure the preview still catches up.
+   */
   function scheduleRender(): void {
-    if (renderFrame) return
-    renderFrame = requestAnimationFrame(() => {
-      renderFrame = 0
-      const result = renderDocument(content)
-      html = result.html
-      mathErrors = result.mathErrors
-      lineCount = editor.lineCount()
-    })
+    if (renderFrame || renderTimer) return
+    renderFrame = requestAnimationFrame(render)
+    renderTimer = setTimeout(render, RENDER_FALLBACK_MS)
+  }
+
+  /** Re-reads the typeomaths.yaml files that apply to the current document. */
+  async function refreshConfig(): Promise<void> {
+    const forPath = path
+    const layers = await window.api.loadConfig(forPath)
+    if (forPath !== path) return
+    if (JSON.stringify(layers) === JSON.stringify(configLayers)) return
+    configLayers = layers
+    scheduleRender()
+  }
+
+  async function exportPdf(): Promise<void> {
+    if (exporting) return
+    // Settings may have changed since the document was opened.
+    await refreshConfig()
+    exporting = true
+    exportError = ''
+    try {
+      await window.api.exportPdf(content, path)
+    } catch (err) {
+      exportError = err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err)
+    } finally {
+      exporting = false
+    }
   }
 
   function handleChange(text: string): void {
@@ -91,9 +140,11 @@
     content = doc.content
     savedContent = dirty ? '' : doc.content
     status = dirty ? 'unsaved' : 'saved'
+    configLayers = []
     editor.setDocument(doc.content)
     scheduleRender()
     reportState()
+    void refreshConfig()
     editor.focus()
   }
 
@@ -106,6 +157,7 @@
         const newPath = await window.api.saveFileAs(snapshot)
         if (!newPath) return false
         path = newPath
+        void refreshConfig()
       } else {
         if (!isDirty()) return true
         status = 'saving'
@@ -149,6 +201,9 @@
         break
       case 'save-as':
         await save(true)
+        break
+      case 'export-pdf':
+        await exportPdf()
         break
     }
   }
@@ -226,6 +281,7 @@
 
   onMount(() => {
     window.api.onMenuCommand((command) => void handleMenu(command))
+    window.addEventListener('focus', () => void refreshConfig())
     window.api.onBeforeClose(async () => {
       if (await settleChanges()) window.api.closeConfirmed()
     })
@@ -253,7 +309,14 @@
       ondblclick={resetSplit}
     ></div>
     <section class="pane rendered" aria-label="Preview">
-      <Preview bind:this={preview} {html} {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
+      <Preview
+        bind:this={preview}
+        {html}
+        {headerHtml}
+        {footerHtml}
+        {lang}
+        {configErrors}
+        {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
     </section>
   </main>
 
@@ -264,5 +327,11 @@
     {#if mathErrors > 0}
       <span class="errors">{mathErrors} formula {mathErrors === 1 ? 'error' : 'errors'}</span>
     {/if}
+    {#if exportError}
+      <span class="errors" title={exportError}>PDF export failed</span>
+    {/if}
+    <button class="export" onclick={exportPdf} disabled={exporting} title="Export PDF (⌘E)">
+      {exporting ? 'Exporting…' : 'Export PDF'}
+    </button>
   </footer>
 </div>

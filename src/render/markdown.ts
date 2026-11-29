@@ -1,10 +1,19 @@
 import markdownIt, { type Env, type MarkdownIt, type StateBlock, type StateInline } from 'markdown-it'
 import { renderMath } from './math'
+import { resolveMeta, splitFrontMatter, type ConfigError, type ConfigLayer, type DocumentMeta } from './frontmatter'
+import { runningHtml, titleBlockHtml } from './page'
 
 export interface RenderResult {
+  /** Document body, including the title block. */
   html: string
+  /** Running header and footer for the on-screen sheet ('' when empty). */
+  headerHtml: string
+  footerHtml: string
+  meta: DocumentMeta
   /** Number of formulas that failed to render. */
   mathErrors: number
+  /** Invalid YAML in the front matter or a typeomaths.yaml file. */
+  configErrors: ConfigError[]
 }
 
 interface RenderEnv extends Env {
@@ -95,16 +104,6 @@ function mathBlock(state: StateBlock, startLine: number, endLine: number, silent
   return true
 }
 
-/** YAML front matter: replaced by blank lines so source line numbers stay aligned. */
-const FRONT_MATTER = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
-
-function blankFrontMatter(source: string): { body: string; hasFrontMatter: boolean } {
-  const match = FRONT_MATTER.exec(source)
-  if (!match) return { body: source, hasFrontMatter: false }
-  const blank = match[0].replace(/[^\n]/g, '')
-  return { body: blank + source.slice(match[0].length), hasFrontMatter: true }
-}
-
 function createMarkdown(): MarkdownIt {
   const md = markdownIt({ html: false, linkify: true, typographer: false })
 
@@ -140,10 +139,22 @@ function createMarkdown(): MarkdownIt {
 
 const md = createMarkdown()
 
-/** Renders a Type-o-maths Markdown document to HTML. Never throws. */
-export function renderDocument(source: string): RenderResult {
+/**
+ * Renders a Type-o-maths Markdown document. `layers` are the `typeomaths.yaml` files that
+ * apply to it, lowest priority first; the document's own front matter comes last. Never throws.
+ */
+export function renderDocument(source: string, layers: ConfigLayer[] = [], today?: Date): RenderResult {
   const env: RenderEnv = { mathErrors: 0 }
-  const { body } = blankFrontMatter(source)
-  const html = md.render(body, env)
-  return { html, mathErrors: env.mathErrors }
+  const { yaml, body } = splitFrontMatter(source)
+  const allLayers = yaml === null ? layers : [...layers, { source: 'front matter', text: yaml }]
+  const { meta, errors } = resolveMeta(allLayers, today)
+  const html = titleBlockHtml(meta) + md.render(body, env)
+  return {
+    html,
+    headerHtml: runningHtml(meta.header, meta, 'header'),
+    footerHtml: runningHtml(meta.footer, meta, 'footer'),
+    meta,
+    mathErrors: env.mathErrors,
+    configErrors: errors
+  }
 }

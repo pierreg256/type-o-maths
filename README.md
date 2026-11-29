@@ -13,3 +13,37 @@ npm test           # unit tests (render pipeline)
 npm run test:e2e   # build, then end-to-end tests on the real Electron app
 npm run check      # type checking
 ```
+
+## Versions and releases
+
+Type-o-maths follows [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+- **PATCH** (0.2.0 → 0.2.1): bug fixes only.
+- **MINOR** (0.2.0 → 0.3.0): new features that keep existing `.md` files and settings working.
+- **MAJOR** (0.x → 1.0.0): changes that break existing files or settings.
+  Until 1.0.0, a step of the plan is a minor version.
+
+To publish a version:
+
+1. In [CHANGELOG.md](CHANGELOG.md), move the notes from `## [Unreleased]` into a new
+   `## [X.Y.Z] - date` section (`npm version` refuses to continue without it).
+2. Bump the version, commit "Release vX.Y.Z" and tag `vX.Y.Z`:
+   ```bash
+   npm version minor
+   ```
+3. Push the commit and the tag:
+   ```bash
+   git push --follow-tags
+   ```
+
+The [Release workflow](.github/workflows/release.yml) then builds the Mac (`.dmg`, Apple Silicon
+and Intel) and Windows (`.exe`) installers, launches each packaged app to check it renders and
+exports a PDF, and publishes them as a GitHub release with the changelog section as notes.
+A tag that does not match `package.json` or has no changelog section fails the build.
+From the Actions tab, "Run workflow" builds the installers without publishing anything.
+
+The installers are not code-signed: the first time, macOS needs right-click → Open
+(or System Settings → Privacy & Security → Open Anyway), and Windows SmartScreen needs
+"More info" → "Run anyway".
+
+Local packaging: `npm run package:mac` or `npm run package:win` (output in `release/`).

@@ -29,7 +29,7 @@ scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
 | Markdown | markdown-it + plugins | Extensible, attribue les numéros de ligne source (synchro du défilement) |
 | Maths | KaTeX | Très rapide (aperçu en direct), macros personnalisées |
 | Graphes | Rendu SVG maison (d3-scale / d3-shape) + mathjs pour évaluer les expressions | Vectoriel net dans le PDF, sans `eval` |
-| Pagination | Paged.js | En-têtes / pieds de page, numéros de page, format A4 en CSS |
+| Pagination | CSS `@page` natif de Chromium (marges, `@top-left`… , `counter(page)` / `counter(pages)`) | En-têtes / pieds de page et numéros de page sans bibliothèque ; Paged.js n'est plus nécessaire |
 | PDF | `webContents.printToPDF` (Chromium) | Fiable, identique sur les deux OS |
 | Police | Latin Modern (Roman + Math) embarquée | Aspect LaTeX `article` |
 | Installeurs | electron-builder (`.dmg`, `.exe` NSIS), non signés | Gratuit ; autorisation manuelle à la première ouverture |
@@ -42,6 +42,15 @@ scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
 - Identité des commits : `pierreg256 <495169+pierreg256@users.noreply.github.com>` (configurée localement dans le dépôt, sans toucher à la configuration git globale).
 - Authentification git limitée à ce dépôt : un credential helper local utilise le jeton `gh` du compte `pierreg256`, quel que soit le compte `gh` actif.
 - Branche principale `main` ; une branche par étape (`step-1-core`, …) fusionnée une fois l'étape validée.
+- **Versionnage sémantique** (`MAJEUR.MINEUR.CORRECTIF`) : jusqu'à la 1.0.0, chaque étape du plan
+  est une version mineure (étape 1 = 0.1.0, étape 2 = 0.2.0…). Les changements sont notés dans
+  `CHANGELOG.md` (format *Keep a Changelog*) ; `npm version` vérifie que la version y figure,
+  puis crée le commit « Release vX.Y.Z » et le tag `vX.Y.Z`.
+- **CI de release** (GitHub Actions, `.github/workflows/release.yml`) : à chaque tag `vX.Y.Z`,
+  construction des installeurs Mac (`.dmg` Apple Silicon + Intel) et Windows (`.exe` x64),
+  test de fumée de l'app empaquetée (lancement, rendu, export PDF), puis publication d'une
+  release GitHub avec la section du changelog. Un tag `vX.Y.Z-label` crée une pré-version.
+  Le lancement manuel (« Run workflow ») construit les installeurs sans rien publier.
 
 ### Architecture
 
@@ -57,7 +66,8 @@ src/
     graph.ts       bloc ```graph → SVG
     frontmatter.ts lecture du bloc YAML + en-tête/pied
   themes/
-    latex-article/ CSS écran + CSS impression (Paged.js)
+    theme/article.css  thème « LaTeX article » commun à l'aperçu et au PDF (+ polices Latin Modern)
+    page.ts        géométrie A4, règle @page, en-tête/pied, bloc de titre
 docs/
 tests/
 ```
@@ -101,13 +111,22 @@ titleblock: true        # affiche le grand titre en haut de la première page
 ---
 ```
 
-Variables réservées : `{page}`, `{pages}`, `{today}`.
-Format de date : `date: today` est remplacé par la date du jour à l'export.
+Variables réservées : `{page}`, `{pages}`, `{today}`. Un `{nom}` inconnu reste affiché tel quel
+pour repérer facilement une faute de frappe.
+Dates : `date: today` donne la date du jour ; une date `AAAA-MM-JJ` est écrite en toutes lettres
+dans la langue du document (`lang: fr` par défaut → « 29 novembre 2026 »).
+Autres clés : `subtitle` (sous le titre), `lang` (langue : dates et césure),
+`titleblock` (vrai par défaut dès qu'il y a un `title`).
+`header` et `footer` se combinent case par case entre les niveaux ; `header: false` supprime l'en-tête.
+Par défaut : pas d'en-tête, pied de page `{page} / {pages}` centré (comme LaTeX `article`).
 
 **Valeurs par défaut au niveau de la bibliothèque** : un fichier `typeomaths.yaml` à la
 racine (et optionnellement dans un chapitre) définit les valeurs communes (`author`,
 `class`, `header`, `footer`…). Le front matter d'un exercice les complète ou les remplace.
 Ordre de priorité : fichier > chapitre > racine > défauts de l'application.
+Concrètement, l'application lit un `typeomaths.yaml` dans chaque dossier, du dossier de l'exercice
+jusqu'au dossier personnel de l'utilisateur. Un YAML invalide est signalé en haut de l'aperçu,
+sans bloquer le rendu.
 
 ```yaml
 # typeomaths.yaml (racine de la bibliothèque)
@@ -185,7 +204,10 @@ grid: true
 └────────────┴──────────────────────────┴───────────────────────────┘
 ```
 
-- Barre latérale repliable (bibliothèque), éditeur, aperçu paginé (pages A4 visibles).
+- Barre latérale repliable (bibliothèque), éditeur, aperçu sur une feuille A4 continue
+  (en-tête de la page 1 en haut, pied de la dernière page en bas, nombre de pages estimé),
+  réduite automatiquement si le panneau est plus étroit qu'une page A4. Les sauts de page
+  exacts sont ceux du PDF : l'aperçu reste ainsi instantané à chaque frappe.
 - **Symbols** : palette de symboles (grec, opérateurs, flèches, vecteurs, unités, modèles d'équations) ; un clic insère au curseur.
 - Autocomplétion : taper `\fr` propose `\frac{}{}` avec tabulation entre les champs.
 - Enregistrement automatique (après 1 s d'inactivité) ; pas de bouton « Save » nécessaire.
@@ -212,7 +234,9 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 ### Étape 2 — Export PDF
 - Thème `latex-article` (Latin Modern, A4, marges LaTeX).
 - Front matter, `typeomaths.yaml`, en-tête/pied déclaratifs, titleblock.
-- Aperçu paginé via Paged.js, export `printToPDF`.
+- Aperçu sur feuille A4 continue ; export `printToPDF` dans une fenêtre cachée qui utilise le même
+  pipeline de rendu, avec règle CSS `@page` (Chromium natif, sans Paged.js).
+- Signets du PDF générés à partir des titres ; le PDF s'ouvre après l'export.
 - ✅ Critère : le PDF est identique à l'aperçu ; tests de non-régression sur des PDF de référence.
 
 ### Étape 3 — Aide à la saisie
