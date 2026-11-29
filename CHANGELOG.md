@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - Physics notation: `\SI{9.81}{m.s^-2}`, `\unit{}`, `\num{6.02e23}` (decimal comma by default),
@@ -19,7 +21,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The welcome document shows the new notation and helpers.
 - `paper:` setting (front matter or `typeomaths.yaml`) to choose the page format: A4 (default), A3, A5,
   Letter, Legal, optionally `landscape`. The preview sheet and the PDF follow it.
-
 - Library: choose a folder (File → Choose Library Folder…) and browse its chapters and exercises in
   a sidebar (⌘⇧L / Ctrl+Shift+L). Create exercises and chapters, rename (F2), move by drag and drop,
   move to the Trash, show in Finder/Explorer from the right-click menu. Changes made by other
@@ -60,6 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Two-way scroll synchronisation and a resizable split.
 - Light and dark appearance, following the system by default.
 
-[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pierreg256/type-o-maths/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/pierreg256/type-o-maths/releases/tag/v0.1.0
