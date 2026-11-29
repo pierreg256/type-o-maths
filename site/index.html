@@ -6,6 +6,7 @@
   <meta name="description" content="Type-o-maths is a Markdown and LaTeX editor for physics exercises with live preview, a local library, and PDF export on macOS and Windows.">
   <title>Type-o-maths — From equations to PDF</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,7 +39,6 @@
     <figure class="wrap demonstration" aria-labelledby="demo-caption">
       <div class="demo-bar">
         <span><img src="assets/mark.svg" width="22" height="22" alt=""> <strong>free-fall.md</strong></span>
-        <a class="demo-action" href="guide.html#pdf">Export PDF</a>
       </div>
       <div class="demo-panes">
         <div class="source-pane">
@@ -65,8 +65,16 @@ $$ {#eq:fall}</code></pre>
               <math display="block"><mrow><mi>z</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>g</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></math>
               <span>(1)</span>
             </div>
+            <p class="sheet-footer">1 / 1</p>
           </div>
         </div>
+      </div>
+      <div class="demo-status">
+        <span class="demo-chip demo-chip-on">Library</span>
+        <span class="demo-file">free-fall.md</span>
+        <span class="demo-saved">Saved</span>
+        <span class="demo-chip demo-push">Symbols</span>
+        <a class="demo-chip" href="guide.html#pdf">Export PDF</a>
       </div>
       <figcaption id="demo-caption">Illustrated excerpt from an exercise <span aria-hidden="true">·</span> <a href="examples/free-fall.md" download>Download the Markdown file</a></figcaption>
     </figure>
