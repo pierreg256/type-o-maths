@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `\newpage` alone on its line starts a new page, on screen and in the PDF.
+
+### Changed
+
+- The preview is paginated: one sheet per page, each with its header and footer, broken exactly
+  where the PDF breaks. It used to be one long sheet with only the first header and the last footer.
+
 ## [0.7.1] - 2026-11-29
 
 First published version of the 0.7 features (the 0.7.0 build failed on Windows and was never published).

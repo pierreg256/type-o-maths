@@ -259,10 +259,13 @@ grid: true
 └────────────┴──────────────────────────┴───────────────────────────┘
 ```
 
-- Barre latérale repliable (bibliothèque), éditeur, aperçu sur une feuille A4 continue
-  (en-tête de la page 1 en haut, pied de la dernière page en bas, nombre de pages estimé),
-  réduite automatiquement si le panneau est plus étroit qu'une page A4. Les sauts de page
-  exacts sont ceux du PDF : l'aperçu reste ainsi instantané à chaque frappe.
+- Barre latérale repliable (bibliothèque), éditeur, aperçu **paginé** : une feuille par page, avec
+  son en-tête et son pied de page (« 2 / 3 »), réduit automatiquement si le panneau est plus étroit
+  que le papier. Le texte coule dans des colonnes CSS empilées en lignes (`column-height` +
+  `column-wrap`, Chromium 145+) : une ligne par page, coupée par les mêmes règles que l'impression
+  (titres gardés avec leur texte, équations, figures, graphes et tableaux insécables, veuves et
+  orphelines). Les sauts de page de l'aperçu et du PDF coïncident (vérifié par un test), et
+  l'aperçu reste instantané à chaque frappe. `\newpage` seul sur sa ligne force une nouvelle page.
 - **Symbols** : palette de symboles (grec, opérateurs, flèches, vecteurs, unités, modèles d'équations) ; un clic insère au curseur.
 - Autocomplétion : taper `\fr` propose `\frac{}{}` avec tabulation entre les champs.
 - Enregistrement automatique (après 1 s d'inactivité) ; pas de bouton « Save » nécessaire.
@@ -297,7 +300,7 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 ### Étape 2 — Export PDF
 - Thème `latex-article` (Latin Modern, A4, marges LaTeX).
 - Front matter, `typeomaths.yaml`, en-tête/pied déclaratifs, titleblock.
-- Aperçu sur feuille A4 continue ; export `printToPDF` dans une fenêtre cachée qui utilise le même
+- Aperçu paginé comme le PDF (voir §4) ; export `printToPDF` dans une fenêtre cachée qui utilise le même
   pipeline de rendu, avec règle CSS `@page` (Chromium natif, sans Paged.js).
 - Signets du PDF générés à partir des titres ; le PDF s'ouvre après l'export.
 - Format de page choisi dans l'en-tête YAML (`paper:`, A4 par défaut) : appliqué à la feuille de

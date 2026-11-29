@@ -225,6 +225,23 @@ function createMarkdown(): MarkdownIt {
     return `<div class="graph-block"${line}>${result.html}</div>\n`
   }
 
+  // \newpage (or \pagebreak) alone on its line starts a new page.
+  md.core.ruler.after('block', 'page_breaks', (state) => {
+    const tokens = state.tokens
+    for (let i = 0; i < tokens.length - 2; i++) {
+      if (tokens[i].type !== 'paragraph_open' || tokens[i + 1].type !== 'inline') continue
+      if (!/^\\(newpage|pagebreak|clearpage)$/.test(tokens[i + 1].content.trim())) continue
+      const token = new state.Token('page_break', 'div', 0)
+      token.block = true
+      token.map = tokens[i].map
+      tokens.splice(i, 3, token)
+    }
+  })
+  md.renderer.rules.page_break = (tokens, idx) => {
+    const map = tokens[idx].map
+    return `<div class="page-break"${map ? ` data-line="${map[0]}"` : ''} aria-hidden="true"></div>\n`
+  }
+
   // Tag every block with its source line, used to synchronise scrolling.
   md.core.ruler.push('source_lines', (state) => {
     for (const token of state.tokens) {

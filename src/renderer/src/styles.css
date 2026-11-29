@@ -352,16 +352,43 @@ main {
   padding: 28px 24px 40vh;
 }
 
-/* The sheet is always black on white, whatever the interface theme.
-   Its geometry matches the PDF page (src/render/page.ts). */
-.sheet {
+/* The pages are always black on white, whatever the interface theme. Their geometry
+   matches the PDF (paper: setting, inline styles). The text flows through one column per
+   page; the sheets with their header and footer are drawn behind. */
+.pages {
   color-scheme: light;
   position: relative;
-  /* Size and margins come from the `paper:` setting (inline styles). */
   margin: 0 auto;
-  padding: var(--margin-top) var(--margin-side) var(--margin-bottom);
+}
+
+.sheets {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--page-height);
   background: #ffffff;
   box-shadow: var(--page-shadow);
+}
+
+.pages > .tom-doc {
+  position: relative;
+  box-sizing: border-box;
+  padding: var(--margin-top) var(--margin-side) var(--margin-bottom);
+  background: transparent;
+  column-count: 1;
+  column-fill: auto;
+  column-gap: 0;
+  column-wrap: wrap;
+}
+
+/* \newpage: a page break in the PDF, a column (page) break on screen. */
+.pages .page-break {
+  break-after: column;
 }
 
 .tom-running {
@@ -395,7 +422,8 @@ main {
 }
 
 .config-error {
-  margin: 0 0 1em;
+  max-width: 210mm;
+  margin: 0 auto 12px;
   padding: 6px 10px;
   border: 1px solid #e8b4ae;
   border-radius: 4px;
