@@ -1,7 +1,7 @@
-import { BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
 import { watch, existsSync, type FSWatcher } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { basename, dirname } from 'node:path'
+import { cp, readFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import type { LibraryAction, LibraryState, OpenedDocument } from '@shared/api'
 import {
   createChapter,
@@ -92,7 +92,48 @@ async function trashWithConfirmation(ctx: LibraryContext, target: string): Promi
   return true
 }
 
+export const GETTING_STARTED_FOLDER = 'Type-o-maths Getting Started'
+
+/** The example library shipped with the app (resources/getting-started). */
+function gettingStartedSource(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'getting-started')
+    : join(app.getAppPath(), 'resources', 'getting-started')
+}
+
+/**
+ * Copies the example library into Documents (once: an existing copy, with the student's
+ * changes, is reopened as it is), makes it the library and opens its first page.
+ * Resolves to the new state, or null if the student kept the current library.
+ */
+export async function openGettingStarted(ctx: LibraryContext): Promise<LibraryState | null> {
+  const target = join(app.getPath('documents'), GETTING_STARTED_FOLDER)
+  const current = ctx.root()
+  const win = ctx.window()
+  if (current && current !== target && existsSync(current) && win) {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      buttons: ['Open the Getting Started library', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      message: 'Open the Getting Started library?',
+      detail: `It replaces "${basename(current)}" in the sidebar. To come back, use File → Choose Library Folder…`
+    })
+    if (response !== 0) return null
+  }
+  if (!existsSync(target)) await cp(gettingStartedSource(), target, { recursive: true, errorOnExist: false, force: false })
+  ctx.setRoot(target)
+  watchLibrary(ctx)
+  const next = await state(ctx)
+  win?.webContents.send('library:changed', next)
+  const start = join(target, 'Start here.md')
+  if (existsSync(start)) win?.webContents.send('library:open-request', start)
+  return next
+}
+
 export function registerLibraryIpc(ctx: LibraryContext): void {
+  ipcMain.handle('library:getting-started', () => openGettingStarted(ctx))
+
   ipcMain.handle('library:get', () => state(ctx))
 
   ipcMain.handle('library:choose', async (): Promise<LibraryState | null> => {

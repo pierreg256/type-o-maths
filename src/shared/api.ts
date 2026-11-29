@@ -110,6 +110,10 @@ export interface TypeOMathsApi {
   getLibrary(): Promise<LibraryState>
   /** Asks for the library folder. Resolves to the new state, or null when cancelled. */
   chooseLibrary(): Promise<LibraryState | null>
+  /** Copies (once) and opens the example library; null if the student kept the current one. */
+  openGettingStarted(): Promise<LibraryState | null>
+  /** The main process asks to open an exercise (first page of the Getting Started library). */
+  onLibraryOpen(callback: (path: string) => void): void
   /** Opens an exercise of the library (or a file opened before). */
   openPath(path: string): Promise<OpenedDocument>
   createExercise(folder: string, name: string): Promise<string>

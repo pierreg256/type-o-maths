@@ -989,3 +989,7 @@ dialog.modal {
   width: min(520px, calc(100% - 32px));
   overflow: auto;
 }
+
+.library-empty .library-or {
+  margin: 18px 0 8px;
+}

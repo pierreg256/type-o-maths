@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- App icon: two panes and an integral, on Mac and Windows.
+- Getting started library: ten short pages and two complete exercises that show every feature.
+  Open it from Help → Open Getting Started Library, or from the empty library sidebar. It is copied
+  to Documents once, then reopened with your changes.
+- Units: prefixed ohms (`\SI{10}{kohm}` → 10 kΩ).
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

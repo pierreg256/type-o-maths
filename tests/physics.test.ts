@@ -41,6 +41,8 @@ describe('formatUnit', () => {
 
   it('knows special symbols and the micro prefix', () => {
     expect(formatUnit('ohm')).toBe('\\Omega')
+    expect(formatUnit('kohm')).toBe('\\mathrm{k}\\Omega')
+    expect(formatUnit('Mohm')).toBe('\\mathrm{M}\\Omega')
     expect(formatUnit('degC')).toBe('{}^{\\circ}\\mathrm{C}')
     expect(formatUnit('uF')).toBe('\\mu\\mathrm{F}')
     expect(formatUnit('µm')).toBe('\\mu\\mathrm{m}')

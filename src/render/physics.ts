@@ -111,6 +111,9 @@ const MICRO_UNITS = new Set(['m', 's', 'g', 'A', 'V', 'F', 'H', 'L', 'mol', 'J',
 
 function formatUnitSymbol(symbol: string): string {
   if (symbol in UNIT_SYMBOLS) return UNIT_SYMBOLS[symbol]
+  // Prefixed ohms: kohm → kΩ, Mohm → MΩ, mohm → mΩ, uohm → µΩ.
+  const ohm = /^([kMmGu])[oO]hm$/.exec(symbol)
+  if (ohm) return ohm[1] === 'u' ? '\\mu\\Omega' : `\\mathrm{${ohm[1]}}\\Omega`
   if (symbol.includes('\\')) return symbol
   if (symbol.startsWith('µ')) return `\\mu\\mathrm{${symbol.slice(1)}}`
   if (symbol.length > 1 && symbol[0] === 'u' && MICRO_UNITS.has(symbol.slice(1))) {

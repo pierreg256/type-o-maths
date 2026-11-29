@@ -31,4 +31,10 @@ Les suggestions LaTeX présentent la commande et son rendu. Tab permet de valide
 
 ## Icône
 
-Piste à prototyper. Deux panneaux séparés par un filet violet, avec deux traits pour la source et un signe égal pour le rendu. Vérifier la lisibilité à 16 px avant de retenir le dessin.
+**Double page + Intégrale**, validée le 29 novembre 2026. Deux panneaux séparés par
+un filet violet représentent la vue scindée de l’éditeur. À gauche, deux traits
+sur fond lavande évoquent la source Markdown. À droite, une intégrale violette
+sur fond clair représente la composition mathématique.
+
+Le [SVG de référence](design/app-icon.svg) a été vérifié à 16, 32 et 48 px sur
+fonds clair et sombre. Il servira de source aux déclinaisons macOS et Windows.
