@@ -12,7 +12,7 @@ const api: TypeOMathsApi = {
   loadConfig: (path) => ipcRenderer.invoke('doc:config', path),
   exportPdf: (source, documentPath) => ipcRenderer.invoke('doc:export-pdf', source, documentPath),
   getPrintJob: () => ipcRenderer.invoke('print:job'),
-  printReady: () => ipcRenderer.send('print:ready'),
+  printReady: (page) => ipcRenderer.send('print:ready', page),
   onMenuCommand: (callback) => {
     ipcRenderer.on('menu', (_event, command: MenuCommand) => callback(command))
   },

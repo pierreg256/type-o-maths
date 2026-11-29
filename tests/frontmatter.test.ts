@@ -85,7 +85,8 @@ describe('templates', () => {
   it('builds the @page rule with margin boxes', () => {
     const { meta } = resolveMeta([{ source: 'f', text: 'author: Léa "L"\nheader:\n  left: "{author}"' }])
     const css = pageCss(meta)
-    expect(css).toContain('size: A4')
+    expect(css).toContain('size: 210mm 297mm')
+    expect(css).toContain('margin: 25mm 22mm 25mm')
     expect(css).toContain('@top-left { content: "Léa \\"L\\""')
     expect(css).toContain('@bottom-center { content: counter(page) " / " counter(pages)')
     expect(css).not.toContain('@top-right')
@@ -108,5 +109,42 @@ describe('renderDocument with settings', () => {
     expect(result.headerHtml).toContain('Free fall')
     expect(result.footerHtml).toContain('tom-counter-pages')
     expect(result.configErrors).toEqual([])
+  })
+})
+
+describe('paper', () => {
+  it('defaults to A4 portrait', () => {
+    const { meta } = resolveMeta([])
+    expect(meta.paper).toMatchObject({ name: 'A4', widthMm: 210, heightMm: 297 })
+  })
+
+  it('accepts other formats, in any case, and landscape', () => {
+    expect(resolveMeta([{ source: 'f', text: 'paper: letter' }]).meta.paper).toMatchObject({
+      name: 'Letter',
+      widthMm: 215.9,
+      heightMm: 279.4
+    })
+    const landscape = resolveMeta([{ source: 'f', text: 'paper: A5 landscape' }]).meta.paper
+    expect(landscape).toMatchObject({ name: 'A5 landscape', widthMm: 210, heightMm: 148 })
+    expect(pageCss(resolveMeta([{ source: 'f', text: 'paper: A3' }]).meta)).toContain('size: 297mm 420mm')
+  })
+
+  it('inherits from typeomaths.yaml and can be overridden by the file', () => {
+    const { meta } = resolveMeta([
+      { source: 'root', text: 'paper: Letter' },
+      { source: 'front matter', text: 'paper: A4' }
+    ])
+    expect(meta.paper.name).toBe('A4')
+  })
+
+  it('reports an unknown format and keeps A4', () => {
+    const { meta, errors } = resolveMeta([{ source: 'Mechanics/typeomaths.yaml', text: 'paper: B5' }])
+    expect(meta.paper.name).toBe('A4')
+    expect(errors).toEqual([
+      {
+        source: 'Mechanics/typeomaths.yaml',
+        message: 'Unknown paper "B5": use A3, A4, A5, Letter, Legal (optionally followed by "landscape"). Using A4.'
+      }
+    ])
   })
 })

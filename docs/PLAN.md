@@ -108,6 +108,7 @@ header:
 footer:
   center: "{page} / {pages}"
 titleblock: true        # affiche le grand titre en haut de la première page
+paper: A4               # format de page (A4 par défaut)
 ---
 ```
 
@@ -115,6 +116,10 @@ Variables réservées : `{page}`, `{pages}`, `{today}`. Un `{nom}` inconnu reste
 pour repérer facilement une faute de frappe.
 Dates : `date: today` donne la date du jour ; une date `AAAA-MM-JJ` est écrite en toutes lettres
 dans la langue du document (`lang: fr` par défaut → « 29 novembre 2026 »).
+Format de page : `paper:` accepte `A4` (défaut), `A3`, `A5`, `Letter`, `Legal`, en majuscules ou
+minuscules, éventuellement suivi de `landscape` (`paper: A4 landscape`). Il s'hérite comme les autres
+clés (un `paper:` dans `typeomaths.yaml` vaut pour tout le dossier). Une valeur inconnue est signalée
+en haut de l'aperçu et A4 est utilisé. Les marges suivent le format (A5 : marges réduites).
 Autres clés : `subtitle` (sous le titre), `lang` (langue : dates et césure),
 `titleblock` (vrai par défaut dès qu'il y a un `title`).
 `header` et `footer` se combinent case par case entre les niveaux ; `header: false` supprime l'en-tête.
@@ -255,6 +260,8 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Aperçu sur feuille A4 continue ; export `printToPDF` dans une fenêtre cachée qui utilise le même
   pipeline de rendu, avec règle CSS `@page` (Chromium natif, sans Paged.js).
 - Signets du PDF générés à partir des titres ; le PDF s'ouvre après l'export.
+- Format de page choisi dans l'en-tête YAML (`paper:`, A4 par défaut) : appliqué à la feuille de
+  l'aperçu, à la règle `@page` et explicitement à `printToPDF` (dont la valeur par défaut serait Letter).
 - ✅ Critère : le PDF est identique à l'aperçu ; tests de non-régression sur des PDF de référence.
 
 ### Étape 3 — Aide à la saisie

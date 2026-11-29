@@ -136,7 +136,7 @@ test('scrolls the preview along with the editor', async () => {
   await expect.poll(topHeadings).toBe('aligned')
 })
 
-async function pdfText(file: string): Promise<{ pages: string[]; outline: string[] }> {
+async function pdfText(file: string): Promise<{ pages: string[]; outline: string[]; sizeMm: number[] }> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)) }).promise
   const pages: string[] = []
@@ -147,7 +147,9 @@ async function pdfText(file: string): Promise<{ pages: string[]; outline: string
   type Entry = { title: string; items: Entry[] }
   const flatten = (entries: Entry[]): string[] => entries.flatMap((e) => [e.title, ...flatten(e.items ?? [])])
   const outline = flatten(((await doc.getOutline()) ?? []) as Entry[])
-  return { pages, outline }
+  const [, , width, height] = (await doc.getPage(1)).view
+  const sizeMm = [width, height].map((pt) => Math.round((pt * 25.4) / 72))
+  return { pages, outline, sizeMm }
 }
 
 test('exports a PDF with title block, header, footer and library settings', async () => {
@@ -178,7 +180,8 @@ test('exports a PDF with title block, header, footer and library settings', asyn
   await expect(page.locator('button.export')).toHaveText('Export PDF', { timeout: 20_000 })
   expect(existsSync(pdf)).toBe(true)
 
-  const { pages, outline } = await pdfText(pdf)
+  const { pages, outline, sizeMm } = await pdfText(pdf)
+  expect(sizeMm).toEqual([210, 297])
   expect(pages.length).toBeGreaterThan(1)
   expect(pages[0]).toContain('Free fall')
   expect(pages[0]).toContain('Léa — MPSI 2')
@@ -187,4 +190,25 @@ test('exports a PDF with title block, header, footer and library settings', asyn
   expect(outline).toContain('Question 1')
   // The on-screen estimate matches the real page count.
   await expect(page.locator('.tom-running-footer .tom-counter-pages')).toHaveText(String(pages.length))
+})
+
+test('exports the paper size chosen in the front matter', async () => {
+  const exercise = join(workDir, 'letter.md')
+  writeFileSync(exercise, '---\ntitle: Paper\npaper: Letter landscape\n---\n\nText.\n')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [filePath] })) as typeof dialog.showOpenDialog
+  }, exercise)
+  await clickMenu('file-open')
+  await expect(page.locator('.tom-title')).toHaveText('Paper')
+  // The on-screen sheet follows the format: 279.4 mm wide at 96 dpi (before zoom).
+  const sheetWidth = await page.locator('.sheet').evaluate((el) => getComputedStyle(el).width)
+  expect(Math.round(parseFloat(sheetWidth))).toBe(Math.round((279.4 * 96) / 25.4))
+
+  const pdf = join(workDir, 'letter.pdf')
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog
+  }, pdf)
+  await page.click('button.export')
+  await expect.poll(() => existsSync(pdf), { timeout: 20_000 }).toBe(true)
+  await expect.poll(async () => (await pdfText(pdf)).sizeMm, { timeout: 5_000 }).toEqual([279, 216])
 })

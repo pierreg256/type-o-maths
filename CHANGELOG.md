@@ -17,10 +17,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   derivatives, units, structures… inserted with one click.
 - Insert menu: inline maths (⌘M / Ctrl+M), display maths (⌘⇧M), numbered equation (⌘⌥M / Ctrl+Alt+M).
 - The welcome document shows the new notation and helpers.
+- `paper:` setting (front matter or `typeomaths.yaml`) to choose the page format: A4 (default), A3, A5,
+  Letter, Legal, optionally `landscape`. The preview sheet and the PDF follow it.
 
 ### Changed
 
 - On Mac, ⌘M inserts inline maths instead of minimising the window (Window → Minimize remains).
+- The PDF engine now receives the page size explicitly, in addition to the CSS `@page` rule.
 
 ## [0.2.0] - 2026-11-29
 

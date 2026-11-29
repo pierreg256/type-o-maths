@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import morphdom from 'morphdom'
-  import { PAGE } from '@render/page'
+  import type { Paper } from '@render/paper'
   import type { ConfigError } from '@render/frontmatter'
   import { collectAnchors, lineToOffset, offsetToLine, type Anchor } from './scrollSync'
 
@@ -10,12 +10,13 @@
     headerHtml: string
     footerHtml: string
     lang: string
+    paper: Paper
     configErrors: ConfigError[]
     lineCount: number
     onScroll: () => void
     onRendered: () => void
   }
-  let { html, headerHtml, footerHtml, lang, configErrors, lineCount, onScroll, onRendered }: Props = $props()
+  let { html, headerHtml, footerHtml, lang, paper, configErrors, lineCount, onScroll, onRendered }: Props = $props()
 
   let scrollerEl: HTMLDivElement
   let pageEl: HTMLElement
@@ -24,7 +25,15 @@
   let pages = $state(1)
 
   const PX_PER_MM = 96 / 25.4
-  const CONTENT_HEIGHT_PX = (PAGE.heightMm - PAGE.marginTopMm - PAGE.marginBottomMm) * PX_PER_MM
+  const contentHeightPx = $derived((paper.heightMm - paper.marginTopMm - paper.marginBottomMm) * PX_PER_MM)
+
+  // A different paper changes the sheet's width and the page count.
+  $effect(() => {
+    void paper
+    if (!scrollerEl) return
+    fitWidth()
+    measure()
+  })
 
   // Patch the DOM instead of replacing it: no flicker, images are not reloaded.
   $effect(() => {
@@ -39,7 +48,7 @@
   /** Estimated page count, shown by {pages} in the on-screen header and footer. */
   function measure(): void {
     const height = pageEl.getBoundingClientRect().height / zoom
-    pages = Math.max(1, Math.ceil((height - 1) / CONTENT_HEIGHT_PX))
+    pages = Math.max(1, Math.ceil((height - 1) / contentHeightPx))
   }
 
   // The footer shown under the last line of the sheet is the last page's footer.
@@ -74,11 +83,11 @@
     return scrollerEl
   }
 
-  /** Scales the A4 sheet down when the pane is narrower than the page. */
+  /** Scales the sheet down when the pane is narrower than the page. */
   function fitWidth(): void {
     const style = getComputedStyle(scrollerEl)
     const available = scrollerEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const next = Math.min(1, available / (PAGE.widthMm * PX_PER_MM))
+    const next = Math.min(1, available / (paper.widthMm * PX_PER_MM))
     if (Math.abs(next - zoom) > 0.001) {
       zoom = next
       anchors = null
@@ -104,7 +113,16 @@
 </script>
 
 <div class="preview" bind:this={scrollerEl} onscroll={onScroll}>
-  <div class="sheet" {lang} style:zoom>
+  <div
+    class="sheet"
+    {lang}
+    style:zoom
+    style:width="{paper.widthMm}mm"
+    style:min-height="{paper.heightMm}mm"
+    style:--margin-top="{paper.marginTopMm}mm"
+    style:--margin-bottom="{paper.marginBottomMm}mm"
+    style:--margin-side="{paper.marginSideMm}mm"
+  >
     {@html counters(headerHtml, 1)}
     {#each configErrors as error (error.source + error.message)}
       <div class="config-error">Invalid settings in {error.source}: {error.message}</div>

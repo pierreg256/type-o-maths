@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { renderDocument } from '@render/markdown'
   import type { ConfigError } from '@render/frontmatter'
+  import { DEFAULT_PAPER, type Paper } from '@render/paper'
   import type { ConfigLayerData, MenuCommand } from '@shared/api'
   import Editor from './Editor.svelte'
   import Preview from './Preview.svelte'
@@ -25,6 +26,7 @@
   let headerHtml = $state('')
   let footerHtml = $state('')
   let lang = $state('fr')
+  let paper = $state<Paper>(DEFAULT_PAPER)
   let configErrors = $state<ConfigError[]>([])
   let configLayers: ConfigLayerData[] = []
   let exporting = $state(false)
@@ -101,6 +103,7 @@
     headerHtml = result.headerHtml
     footerHtml = result.footerHtml
     lang = result.meta.lang
+    if (result.meta.paper.name !== paper.name) paper = result.meta.paper
     configErrors = result.configErrors
     mathErrors = result.mathErrors
     refErrors = result.refErrors
@@ -354,6 +357,7 @@
         {headerHtml}
         {footerHtml}
         {lang}
+        {paper}
         {configErrors}
         {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
     </section>

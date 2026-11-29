@@ -4,6 +4,15 @@ import type { PrintJob } from '@shared/api'
 const RENDER_TIMEOUT_MS = 20_000
 const jobs = new Map<number, PrintJob>()
 
+const A4 = { widthMm: 210, heightMm: 297 }
+
+/** Page size sent by the print window, checked (it comes from a renderer). */
+function validPage(page: unknown): { widthMm: number; heightMm: number } {
+  const { widthMm, heightMm } = (page ?? {}) as Record<string, unknown>
+  const ok = (n: unknown): n is number => typeof n === 'number' && n >= 50 && n <= 1000
+  return ok(widthMm) && ok(heightMm) ? { widthMm, heightMm } : A4
+}
+
 export function registerPrintIpc(): void {
   ipcMain.handle('print:job', (event) => {
     const job = jobs.get(event.sender.id)
@@ -31,19 +40,21 @@ export async function renderPdf(
   const id = win.webContents.id
   jobs.set(id, job)
 
-  let onReady: ((event: IpcMainEvent) => void) | undefined
+  let onReady: ((event: IpcMainEvent, page: unknown) => void) | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const ready = new Promise<void>((resolve, reject) => {
-      onReady = (event) => {
-        if (event.sender.id === id) resolve()
+    const ready = new Promise<{ widthMm: number; heightMm: number }>((resolve, reject) => {
+      onReady = (event, page: unknown) => {
+        if (event.sender.id === id) resolve(validPage(page))
       }
       ipcMain.on('print:ready', onReady)
       timer = setTimeout(() => reject(new Error('The PDF took too long to render.')), RENDER_TIMEOUT_MS)
     })
     await loadPage(win)
-    await ready
+    const page = await ready
     const pdf = await win.webContents.printToPDF({
+      // The CSS @page size wins; this is the same size, so the default (Letter) is never used.
+      pageSize: { width: page.widthMm / 25.4, height: page.heightMm / 25.4 },
       preferCSSPageSize: true,
       printBackground: true,
       generateDocumentOutline: true,

@@ -1,5 +1,6 @@
 import { parse as parseYaml } from 'yaml'
 import type { Decimal } from './physics'
+import { DEFAULT_PAPER, PAPER_NAMES, parsePaper, type Paper } from './paper'
 
 /** Left / center / right slots of a running header or footer. */
 export interface Slots {
@@ -15,6 +16,8 @@ export interface DocumentMeta {
   header: Slots
   footer: Slots
   titleblock: boolean
+  /** Page format of the PDF and the preview sheet (`paper:`, A4 by default). */
+  paper: Paper
   lang: string
   decimal: Decimal
 }
@@ -111,13 +114,17 @@ export function resolveMeta(
   let header = { ...DEFAULTS.header }
   let footer = { ...DEFAULTS.footer }
   const raw: Record<string, unknown> = {}
+  let paperSource = ''
 
   for (const layer of layers) {
     const data = parseLayer(layer, errors)
     for (const [key, value] of Object.entries(data)) {
       if (key === 'header') header = mergeSlots(header, value)
       else if (key === 'footer') footer = mergeSlots(footer, value)
-      else raw[key] = value
+      else {
+        raw[key] = value
+        if (key === 'paper') paperSource = layer.source
+      }
     }
   }
 
@@ -135,7 +142,18 @@ export function resolveMeta(
 
   const titleblock = typeof raw.titleblock === 'boolean' ? raw.titleblock : 'title' in fields
 
-  return { meta: { fields, header, footer, titleblock, lang, decimal }, errors }
+  let paper = DEFAULT_PAPER
+  if (raw.paper !== undefined && raw.paper !== null) {
+    const parsed = parsePaper(String(raw.paper))
+    if (parsed) paper = parsed
+    else
+      errors.push({
+        source: paperSource,
+        message: `Unknown paper "${String(raw.paper)}": use ${PAPER_NAMES.join(', ')} (optionally followed by "landscape"). Using A4.`
+      })
+  }
+
+  return { meta: { fields, header, footer, titleblock, paper, lang, decimal }, errors }
 }
 
 export type TemplatePart = { text: string } | { counter: 'page' | 'pages' }
