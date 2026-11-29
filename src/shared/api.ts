@@ -15,11 +15,44 @@ export type MenuCommand =
   | 'insert-display-math'
   | 'insert-numbered-equation'
   | 'toggle-symbols'
+  | 'toggle-library'
+  | 'choose-library'
+  | 'quick-open'
 
 /** A `typeomaths.yaml` file (or the front matter), as raw text. Mirrors @render/frontmatter. */
 export interface ConfigLayerData {
   source: string
   text: string
+}
+
+/** A chapter (folder) or an exercise (`.md` file) of the library. */
+export interface LibraryNode {
+  /** Folder name, or file name without `.md`. */
+  name: string
+  path: string
+  kind: 'folder' | 'file'
+  children?: LibraryNode[]
+}
+
+export interface LibraryState {
+  root: string | null
+  tree: LibraryNode | null
+}
+
+export interface SearchResult {
+  path: string
+  name: string
+  title: string | null
+  /** Chapter path relative to the library root ('' at the root). */
+  chapter: string
+  /** Text around the first match in the content, if the match is not in the name. */
+  snippet: string
+}
+
+/** Something chosen in the library's right-click menu that the sidebar carries out. */
+export interface LibraryAction {
+  action: 'new-exercise' | 'new-chapter' | 'rename'
+  path: string
 }
 
 /** What the hidden print window renders. */
@@ -54,6 +87,29 @@ export interface TypeOMathsApi {
   getPrintJob(): Promise<PrintJob>
   /** Print window only: rendering finished (fonts and images loaded); gives the page size. */
   printReady(page: { widthMm: number; heightMm: number }): void
+  /** The library folder and its tree (null when none was chosen yet). */
+  getLibrary(): Promise<LibraryState>
+  /** Asks for the library folder. Resolves to the new state, or null when cancelled. */
+  chooseLibrary(): Promise<LibraryState | null>
+  /** Opens an exercise of the library (or a file opened before). */
+  openPath(path: string): Promise<OpenedDocument>
+  createExercise(folder: string, name: string): Promise<string>
+  createChapter(parent: string, name: string): Promise<string>
+  /** Resolves to the new path. */
+  renameEntry(path: string, newName: string): Promise<string>
+  /** Resolves to the new path. */
+  moveEntry(path: string, targetFolder: string): Promise<string>
+  /** Asks for confirmation, then moves to the Trash. Resolves to true if done. */
+  trashEntry(path: string): Promise<boolean>
+  searchLibrary(query: string): Promise<SearchResult[]>
+  /** Shows the right-click menu of a chapter, an exercise, or the library root. */
+  showLibraryMenu(path: string, kind: 'folder' | 'file' | 'root'): void
+  /** The library changed on disk (any program). */
+  onLibraryChanged(callback: (state: LibraryState) => void): void
+  /** A right-click menu choice the sidebar must carry out. */
+  onLibraryAction(callback: (action: LibraryAction) => void): void
+  /** A chapter or exercise went to the Trash. */
+  onLibraryTrashed(callback: (path: string) => void): void
   onMenuCommand(callback: (command: MenuCommand) => void): void
   onBeforeClose(callback: () => void): void
 }

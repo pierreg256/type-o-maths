@@ -3,10 +3,12 @@
   import { renderDocument } from '@render/markdown'
   import type { ConfigError } from '@render/frontmatter'
   import { DEFAULT_PAPER, type Paper } from '@render/paper'
-  import type { ConfigLayerData, MenuCommand } from '@shared/api'
+  import type { ConfigLayerData, LibraryState, MenuCommand } from '@shared/api'
   import Editor from './Editor.svelte'
   import Preview from './Preview.svelte'
   import Symbols from './Symbols.svelte'
+  import Library from './Library.svelte'
+  import QuickOpen from './QuickOpen.svelte'
 
   const AUTOSAVE_DELAY_MS = 1000
   const SCROLL_LOCK_MS = 150
@@ -34,6 +36,10 @@
   let mathErrors = $state(0)
   let refErrors = $state(0)
   let showSymbols = $state(readFlag('symbols'))
+  let showLibrary = $state(readFlag('library', true))
+  let showQuickOpen = $state(false)
+  let library = $state<LibraryState>({ root: null, tree: null })
+  let libraryPanel = $state<Library | undefined>()
   let lineCount = $state(1)
   let ready = $state(false)
 
@@ -45,12 +51,67 @@
   let split = $state(readSplit())
   let dragging = $state(false)
 
-  function readFlag(key: string): boolean {
+  function readFlag(key: string, fallback = false): boolean {
     try {
-      return localStorage.getItem(key) === '1'
+      const value = localStorage.getItem(key)
+      return value === null ? fallback : value === '1'
     } catch {
-      return false
+      return fallback
     }
+  }
+
+  function writeFlag(key: string, value: boolean): void {
+    try {
+      localStorage.setItem(key, value ? '1' : '0')
+    } catch {
+      // Not remembered: fine.
+    }
+  }
+
+  function toggleLibrary(): void {
+    showLibrary = !showLibrary
+    writeFlag('library', showLibrary)
+  }
+
+  async function chooseLibrary(): Promise<void> {
+    const next = await window.api.chooseLibrary()
+    if (!next) return
+    library = next
+    if (!showLibrary) toggleLibrary()
+  }
+
+  /** Opens an exercise from the library (after saving the current one). */
+  async function openPath(target: string): Promise<void> {
+    showQuickOpen = false
+    if (target === path) {
+      editor.focus()
+      return
+    }
+    if (!(await settleChanges())) return
+    try {
+      load(await window.api.openPath(target))
+    } catch (err) {
+      saveError = err instanceof Error ? err.message : String(err)
+    }
+  }
+
+  function isWithin(child: string, folder: string): boolean {
+    return child === folder || child.startsWith(folder + '/') || child.startsWith(folder + '\\')
+  }
+
+  /** The open exercise (or its chapter) was renamed or moved. */
+  function handleMoved(from: string, to: string): void {
+    if (!path || !isWithin(path, from)) return
+    path = to + path.slice(from.length)
+    reportState()
+    void refreshConfig()
+  }
+
+  /** The open exercise (or its chapter) went to the Trash: start a blank document. */
+  function handleTrashed(trashed: string): void {
+    if (!path || !isWithin(path, trashed)) return
+    clearTimeout(autosaveTimer)
+    load({ path: null, content: '' })
   }
 
   function toggleSymbols(): void {
@@ -242,6 +303,15 @@
       case 'toggle-symbols':
         toggleSymbols()
         break
+      case 'toggle-library':
+        toggleLibrary()
+        break
+      case 'choose-library':
+        await chooseLibrary()
+        break
+      case 'quick-open':
+        showQuickOpen = !showQuickOpen
+        break
     }
   }
 
@@ -318,6 +388,13 @@
 
   onMount(() => {
     window.api.onMenuCommand((command) => void handleMenu(command))
+    window.api.onLibraryChanged((state) => (library = state))
+    window.api.onLibraryAction((action) => {
+      if (!showLibrary) toggleLibrary()
+      void libraryPanel?.startEditing(action)
+    })
+    window.api.onLibraryTrashed(handleTrashed)
+    void window.api.getLibrary().then((state) => (library = state))
     window.addEventListener('focus', () => void refreshConfig())
     window.api.onBeforeClose(async () => {
       if (await settleChanges()) window.api.closeConfirmed()
@@ -330,6 +407,17 @@
 </script>
 
 <div class="app" class:dragging>
+  <div class="body">
+  {#if showLibrary}
+    <Library
+      bind:this={libraryPanel}
+      {library}
+      currentPath={path}
+      onOpen={(target) => void openPath(target)}
+      onChoose={() => void chooseLibrary()}
+      onMoved={handleMoved}
+    />
+  {/if}
   <main bind:this={main} style:--split={split}>
     <section class="pane source" aria-label="Markdown source">
       <div class="source-editor">
@@ -362,8 +450,27 @@
         {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
     </section>
   </main>
+  </div>
+
+  {#if showQuickOpen}
+    <QuickOpen
+      hasLibrary={library.root !== null}
+      onOpen={(target) => void openPath(target)}
+      onClose={() => {
+        showQuickOpen = false
+        editor.focus()
+      }}
+    />
+  {/if}
 
   <footer class="statusbar" class:hidden={!ready}>
+    <button
+      class="bar-button"
+      class:on={showLibrary}
+      onclick={toggleLibrary}
+      title="Library (⌘⇧L)"
+      aria-label="Show or hide the library">Library</button
+    >
     <span class="file" title={path ?? ''}>{fileName}</span>
     <span class="status status-{status}" title={saveError}>{statusLabel}</span>
     <span class="spacer"></span>

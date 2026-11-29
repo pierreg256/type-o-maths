@@ -20,6 +20,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `paper:` setting (front matter or `typeomaths.yaml`) to choose the page format: A4 (default), A3, A5,
   Letter, Legal, optionally `landscape`. The preview sheet and the PDF follow it.
 
+- Library: choose a folder (File → Choose Library Folder…) and browse its chapters and exercises in
+  a sidebar (⌘⇧L / Ctrl+Shift+L). Create exercises and chapters, rename (F2), move by drag and drop,
+  move to the Trash, show in Finder/Explorer from the right-click menu. Changes made by other
+  programs appear automatically.
+- Find Exercise (⌘P / Ctrl+P): search the library by name, title, chapter or content.
+
 ### Changed
 
 - On Mac, ⌘M inserts inline maths instead of minimising the window (Window → Minimize remains).
