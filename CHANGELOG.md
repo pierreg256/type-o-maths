@@ -6,7 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-11-29
+## [0.7.1] - 2026-11-29
+
+First published version of the 0.7 features (the 0.7.0 build failed on Windows and was never published).
 
 ### Added
 
@@ -15,6 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Open it from Help → Open Getting Started Library, or from the empty library sidebar. It is copied
   to Documents once, then reopened with your changes.
 - Units: prefixed ohms (`\SI{10}{kohm}` → 10 kΩ).
+
+### Fixed
+
+- The release build: a test compared example file paths with `/` and failed on Windows.
+
+## [0.7.0] - 2026-11-29 [YANKED]
+
+Not published: the Windows build failed. Its changes are listed under 0.7.1.
 
 ## [0.6.0] - 2026-11-29
 
@@ -119,7 +129,8 @@ Not published: the release build failed. Its changes are listed under 0.3.1.
 - Two-way scroll synchronisation and a resizable split.
 - Light and dark appearance, following the system by default.
 
-[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/pierreg256/type-o-maths/compare/v0.6.0...v0.7.1
 [0.7.0]: https://github.com/pierreg256/type-o-maths/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pierreg256/type-o-maths/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pierreg256/type-o-maths/compare/v0.4.0...v0.5.0

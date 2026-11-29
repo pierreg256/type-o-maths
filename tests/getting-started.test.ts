@@ -19,7 +19,8 @@ describe('Getting started library', () => {
   const layers = [{ source: 'typeomaths.yaml', text: readFileSync(join(ROOT, 'typeomaths.yaml'), 'utf8') }]
 
   it('has its chapters and exercises', () => {
-    expect(files.map((f) => relative(ROOT, f)).sort()).toEqual(
+    // Compare with / on every system (Windows paths use \\).
+    expect(files.map((f) => relative(ROOT, f).split('\\').join('/')).sort()).toEqual(
       [
         '1 - First steps/Settings and PDF.md',
         '1 - First steps/Write and see.md',
