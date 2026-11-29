@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Type-o-maths est un éditeur Markdown et LaTeX pour les exercices de physique. Aperçu en direct, bibliothèque locale et export PDF sur Mac et Windows.">
+  <title>Type-o-maths — De l’équation à la copie</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Type-o-maths, accueil"><img src="assets/mark.svg" width="36" height="36" alt="">Type-o-maths</a>
+      <nav aria-label="Navigation principale">
+        <a href="guide.html">Guide</a>
+        <a href="#telecharger">Télécharger</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="intro">
+      <h1 id="intro">De l’équation<br>à la copie.</h1>
+      <div class="hero-copy">
+        <p>Rédige tes exercices de physique en Markdown et LaTeX. L’aperçu suit ta frappe et ta copie s’exporte en PDF.</p>
+        <a class="button" href="#telecharger">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
+          Télécharger l’application
+        </a>
+        <span class="availability">Pour macOS et Windows</span>
+      </div>
+    </section>
+
+    <figure class="wrap demonstration" aria-labelledby="demo-caption">
+      <div class="demo-bar">
+        <span><img src="assets/mark.svg" width="22" height="22" alt=""> <strong>chute-libre.md</strong></span>
+        <a class="demo-action" href="guide.html#pdf">Export PDF</a>
+      </div>
+      <div class="demo-panes">
+        <div class="source-pane">
+          <div class="pane-label">Source <span>Markdown</span></div>
+          <pre aria-label="Extrait de la source Markdown"><code><span class="code-meta">---
+title: Chute libre
+---</span>
+
+<span class="code-heading">## Équation du mouvement</span>
+
+Une bille est lâchée sans
+vitesse initiale.
+
+$$
+<span class="code-active">z(t) = <b>\frac</b>{1}{2} g t^2</span>
+$$ {#eq:chute}</code></pre>
+        </div>
+        <div class="preview-pane">
+          <div class="pane-label">Aperçu <span>PDF</span></div>
+          <div class="sheet">
+            <p class="sheet-title">Chute libre</p>
+            <p class="sheet-heading">Équation du mouvement</p>
+            <p>Une bille est lâchée sans vitesse initiale.</p>
+            <div class="equation">
+              <math display="block"><mrow><mi>z</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>g</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></math>
+              <span>(1)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption id="demo-caption">Extrait illustré d’un exercice <span aria-hidden="true">·</span> <a href="exemples/chute-libre.md" download>Télécharger le Markdown</a></figcaption>
+    </figure>
+
+    <section class="wrap workflow" aria-labelledby="workflow-title">
+      <div>
+        <h2 id="workflow-title">Une copie à rendre.<br>Des exercices à retrouver.</h2>
+        <p>Insère une fraction ou une unité avec <strong>Symbols</strong>, retrouve un exercice par son contenu et garde tes fichiers dans les dossiers de ton choix. L’éditeur et l’export fonctionnent hors ligne.</p>
+        <a class="text-link" href="guide.html">Lire le guide d’utilisation <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="physics-plate">
+        <img src="assets/chute-libre.svg" width="216" height="140" alt="Trois positions d’une bille à intervalles réguliers, de plus en plus espacées vers le bas.">
+        <figcaption>Chute libre à intervalles de temps égaux</figcaption>
+      </figure>
+    </section>
+
+    <section class="download" id="telecharger" aria-labelledby="download-title">
+      <div class="wrap download-inner">
+        <div>
+          <h2 id="download-title">Télécharger Type-o-maths</h2>
+          <p>Choisis l’installeur correspondant à ton ordinateur dans les fichiers de la dernière version.</p>
+          <a class="button" href="https://github.com/pierreg256/type-o-maths/releases/latest">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
+            Voir les installeurs sur GitHub
+          </a>
+        </div>
+        <dl class="platforms">
+          <div><dt>Mac Apple Silicon</dt><dd><code>mac-arm64.dmg</code></dd></div>
+          <div><dt>Mac Intel</dt><dd><code>mac-x64.dmg</code></dd></div>
+          <div><dt>Windows 64 bits</dt><dd><code>win-x64.exe</code></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <a class="brand" href="./"><img src="assets/mark.svg" width="28" height="28" alt="">Type-o-maths</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/pierreg256/type-o-maths">Dépôt GitHub</a>
+  </footer>
+</body>
+</html>
