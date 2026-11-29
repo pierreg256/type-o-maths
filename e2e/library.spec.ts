@@ -141,7 +141,11 @@ test('moves an exercise to the Trash after confirmation', async () => {
   await row('Exercise 4').click()
   await expect(page.locator('.tom-title')).toHaveText('Thermodynamics 4')
   const target = join(root, 'Thermodynamics', 'Exercise 4.md')
-  expect(await page.evaluate((path) => window.api.trashEntry(path), target)).toBe(true)
+  const trashed = await page.evaluate(
+    (path) => (window as unknown as { api: { trashEntry(p: string): Promise<boolean> } }).api.trashEntry(path),
+    target
+  )
+  expect(trashed).toBe(true)
   expect(existsSync(join(trash, 'Exercise 4.md'))).toBe(true)
   await expect(page.locator('.library .row.file')).toHaveCount(8)
   // The trashed exercise was open: the editor now shows a blank document.
