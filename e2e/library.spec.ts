@@ -154,6 +154,8 @@ test('moves an exercise to the Trash after confirmation', async () => {
 
 test('finds an exercise by content with ⌘P', async () => {
   await clickMenu('file-quick-open')
+  // The menu command arrives asynchronously: type once the search box has the focus.
+  await expect(page.locator('.quick input')).toBeFocused()
   await page.keyboard.type('oscillations')
   // Results update as you type: wait for the final list.
   await expect(page.locator('.quick-name')).toHaveText(['Exercise 9'])
