@@ -14,6 +14,10 @@ npm run test:e2e   # build, then end-to-end tests on the real Electron app
 npm run check      # type checking
 ```
 
+Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml):
+type checking, unit tests, and the end-to-end tests on the real app (Linux, virtual display).
+Merge only when it is green, so that tagging a version never fails on a test.
+
 ## Versions and releases
 
 Type-o-maths follows [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
