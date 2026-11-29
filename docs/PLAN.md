@@ -1,0 +1,256 @@
+# Type-o-maths — Conception et planification
+
+Éditeur de bureau (Mac + Windows) pour rédiger des exercices de physique de prépa
+scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
+
+> Langue : l'interface et tous les noms de syntaxe (clés, blocs, macros) sont en **anglais**.
+> Ce document de conception reste en français.
+
+---
+
+## 1. Principes
+
+1. **Le fichier source est toujours un `.md`** lisible dans n'importe quel éditeur.
+2. **Split view permanente** : source à gauche, rendu à droite, mis à jour à chaque frappe.
+3. **Ce que l'on voit est ce que l'on exporte** : l'aperçu et le PDF utilisent le même pipeline de rendu.
+4. **Simple pour des débutants en LaTeX** : autocomplétion, palette de symboles, erreurs lisibles.
+5. **Aucune dépendance lourde** : pas d'installation de LaTeX, tout fonctionne hors ligne.
+6. **Aucun format propriétaire** : la bibliothèque est un simple dossier sur le disque.
+
+---
+
+## 2. Choix techniques
+
+| Domaine | Choix | Raison |
+|---|---|---|
+| Application | Electron + TypeScript + Vite (electron-vite) | Même moteur Chromium sur Mac et Windows : rendu et PDF identiques |
+| UI | Svelte | Léger, peu de code, réactif |
+| Éditeur | CodeMirror 6 | Coloration MD + LaTeX, autocomplétion, snippets, performant |
+| Markdown | markdown-it + plugins | Extensible, attribue les numéros de ligne source (synchro du défilement) |
+| Maths | KaTeX | Très rapide (aperçu en direct), macros personnalisées |
+| Graphes | Rendu SVG maison (d3-scale / d3-shape) + mathjs pour évaluer les expressions | Vectoriel net dans le PDF, sans `eval` |
+| Pagination | Paged.js | En-têtes / pieds de page, numéros de page, format A4 en CSS |
+| PDF | `webContents.printToPDF` (Chromium) | Fiable, identique sur les deux OS |
+| Police | Latin Modern (Roman + Math) embarquée | Aspect LaTeX `article` |
+| Installeurs | electron-builder (`.dmg`, `.exe` NSIS), non signés | Gratuit ; autorisation manuelle à la première ouverture |
+| Tests | Vitest (unitaires), Playwright (E2E Electron), PDF de référence | Je maintiens le code : les tests protègent contre les régressions |
+
+### Gestion du code
+
+- Le répertoire du projet est un **dépôt git**.
+- Dépôt distant : **`github.com/pierreg256/type-o-maths`** (privé), créé avec le compte GitHub `pierreg256`.
+- Identité des commits : `pierreg256 <495169+pierreg256@users.noreply.github.com>` (configurée localement dans le dépôt, sans toucher à la configuration git globale).
+- Authentification git limitée à ce dépôt : un credential helper local utilise le jeton `gh` du compte `pierreg256`, quel que soit le compte `gh` actif.
+- Branche principale `main` ; une branche par étape (`step-1-core`, …) fusionnée une fois l'étape validée.
+
+### Architecture
+
+```
+src/
+  main/        processus principal Electron : fenêtres, fichiers, export PDF, IPC
+  preload/     pont IPC minimal et typé (contextIsolation activé)
+  renderer/    UI Svelte : éditeur, aperçu, bibliothèque, palette
+  render/      pipeline de rendu PARTAGÉ (MD → HTML) utilisé par l'aperçu ET le PDF
+    markdown.ts    configuration markdown-it
+    math.ts        KaTeX + macros physique + cache
+    units.ts       \SI, \unit, \num
+    graph.ts       bloc ```graph → SVG
+    frontmatter.ts lecture du bloc YAML + en-tête/pied
+  themes/
+    latex-article/ CSS écran + CSS impression (Paged.js)
+docs/
+tests/
+```
+
+Sécurité : le renderer n'a pas accès à Node ; le processus principal n'autorise les
+lectures/écritures qu'à l'intérieur du dossier bibliothèque. Les images sont servies
+via un protocole interne (`tom-asset://`).
+
+### Aperçu en direct
+
+- Re-rendu complet du document à chaque modification, temporisé à ~50 ms.
+- Cache KaTeX par formule (une formule inchangée n'est pas recalculée).
+- Mise à jour du DOM par différence (morphdom) : pas de clignotement, images non rechargées.
+- Défilement synchronisé gauche ↔ droite grâce aux attributs `data-line`.
+- Objectif : < 100 ms entre la frappe et l'affichage sur un exercice de 5 pages.
+
+---
+
+## 3. Syntaxe du fichier
+
+### 3.1 Bloc d'en-tête déclaratif (front matter YAML)
+
+Les métadonnées et la mise en page de l'en-tête/pied de page du PDF sont déclarées dans
+le bloc YAML en tête de fichier. Les champs sont libres ; `{champ}` insère sa valeur.
+
+```yaml
+---
+title: Free fall
+author: Léa
+class: MPSI 2
+date: 2026-11-29
+sheet: TD 4
+
+header:
+  left: "{author} — {class}"
+  center: "{sheet}"
+  right: "{date}"
+footer:
+  center: "{page} / {pages}"
+titleblock: true        # affiche le grand titre en haut de la première page
+---
+```
+
+Variables réservées : `{page}`, `{pages}`, `{today}`.
+Format de date : `date: today` est remplacé par la date du jour à l'export.
+
+**Valeurs par défaut au niveau de la bibliothèque** : un fichier `typeomaths.yaml` à la
+racine (et optionnellement dans un chapitre) définit les valeurs communes (`author`,
+`class`, `header`, `footer`…). Le front matter d'un exercice les complète ou les remplace.
+Ordre de priorité : fichier > chapitre > racine > défauts de l'application.
+
+```yaml
+# typeomaths.yaml (racine de la bibliothèque)
+author: Léa
+class: MPSI 2
+decimal: ","            # séparateur décimal pour \num et \SI ("," par défaut, ou ".")
+header:
+  left: "{author} — {class}"
+  right: "{date}"
+footer:
+  center: "{page} / {pages}"
+```
+
+### 3.2 Texte et maths
+
+- Markdown standard (CommonMark + tableaux GFM).
+- Maths en ligne : `$...$` ; en bloc : `$$...$$`.
+- Équations numérotées : `$$ ... $$ {#eq:newton}` puis référence `@eq:newton` → « (1) ».
+- Erreur LaTeX : la formule s'affiche en rouge avec le message KaTeX, le reste du document continue de s'afficher.
+
+### 3.3 Macros physique
+
+| Macro | Rendu |
+|---|---|
+| `\SI{9,81}{m.s^-2}` | 9,81 m·s⁻² (espace fine, unités droites) |
+| `\unit{kg.m^2}` | kg·m² |
+| `\num{6.02e23}` | 6,02 × 10²³ |
+| `\vec{F}` | F avec flèche |
+| `\uvec{x}` | vecteur unitaire (chapeau) |
+| `\norm{\vec{v}}` | ‖v‖ |
+| `\dv{x}{t}`, `\dv[2]{x}{t}` | dx/dt, d²x/dt² (d droit) |
+| `\pdv{f}{x}` | ∂f/∂x |
+| `\abs{x}` | \|x\| |
+| `\e`, `\i`, `\d` | e, i, d droits |
+
+### 3.4 Images
+
+```markdown
+![Experimental setup](images/free-fall-1.png){width=60%}
+```
+
+Glisser-déposer ou coller une capture d'écran → copie automatique dans `images/` à côté
+de l'exercice, nom unique généré, lien inséré au curseur.
+
+### 3.5 Graphes
+
+```graph
+title: Position vs time
+x: t from 0 to 3, label "t (s)"
+y: label "z (m)"
+plot: 9.81*t^2/2, label "z(t)"
+plot: 5*t, label "5t", dashed
+grid: true
+```
+
+- Une clé par ligne ; plusieurs `plot:` autorisés.
+- Expressions évaluées par mathjs (fonctions usuelles : `sin`, `exp`, `sqrt`, `pi`…).
+- Option `y: ... from a to b` pour fixer l'échelle ; sinon automatique.
+- Erreur de syntaxe → cadre rouge avec la ligne fautive.
+
+---
+
+## 4. Interface
+
+```
+┌───────────────────────────────────────────────────────────────────┐
+│ ☰  Type-o-maths   Free fall.md              [Symbols] [Export PDF] │
+├────────────┬──────────────────────────┬───────────────────────────┤
+│ LIBRARY    │ ---                      │   Free fall               │
+│ ▾ Mechanics│ title: Free fall         │   Léa — MPSI 2            │
+│   Free fall│ ---                      │                           │
+│   Pendulum │ ## Exercise 1            │   Exercise 1              │
+│ ▸ Optics   │ $\sum \vec{F} = m\vec{a}$│   ΣF⃗ = m a⃗               │
+│ + New      │                          │                           │
+└────────────┴──────────────────────────┴───────────────────────────┘
+```
+
+- Barre latérale repliable (bibliothèque), éditeur, aperçu paginé (pages A4 visibles).
+- **Symbols** : palette de symboles (grec, opérateurs, flèches, vecteurs, unités, modèles d'équations) ; un clic insère au curseur.
+- Autocomplétion : taper `\fr` propose `\frac{}{}` avec tabulation entre les champs.
+- Enregistrement automatique (après 1 s d'inactivité) ; pas de bouton « Save » nécessaire.
+- **Thème** clair / sombre : réglage `Appearance` dans les préférences de l'application
+  (`System` | `Light` | `Dark`), **par défaut `System`** (suit le réglage de macOS / Windows
+  et bascule en direct). Le thème s'applique à l'éditeur, à la barre latérale et au fond de
+  l'aperçu ; les pages A4 de l'aperçu et le PDF restent toujours noir sur blanc.
+- Raccourcis : `Cmd/Ctrl+E` export PDF, `Cmd/Ctrl+N` nouvel exercice, `Cmd/Ctrl+P` recherche rapide, `Cmd/Ctrl+M` insérer une équation.
+
+---
+
+## 5. Étapes
+
+Chaque étape produit une version utilisable, testée par les enfants avant la suivante.
+
+### Étape 1 — Socle
+- Projet Electron + Svelte + TypeScript, fenêtre split view.
+- CodeMirror 6 (coloration MD + LaTeX), rendu markdown-it + KaTeX en direct.
+- Ouvrir / enregistrer un `.md`, enregistrement automatique.
+- Défilement synchronisé.
+- Thème clair / sombre qui suit le système (préférence `Appearance`).
+- ✅ Critère : taper une équation → visible à droite en < 100 ms ; une erreur LaTeX n'efface pas l'aperçu.
+
+### Étape 2 — Export PDF
+- Thème `latex-article` (Latin Modern, A4, marges LaTeX).
+- Front matter, `typeomaths.yaml`, en-tête/pied déclaratifs, titleblock.
+- Aperçu paginé via Paged.js, export `printToPDF`.
+- ✅ Critère : le PDF est identique à l'aperçu ; tests de non-régression sur des PDF de référence.
+
+### Étape 3 — Aide à la saisie
+- Macros physique (§3.3), `\SI`/`\num` avec séparateur décimal configurable.
+- Autocomplétion LaTeX + snippets, palette Symbols, modèles d'équations.
+- Équations numérotées et références.
+- ✅ Critère : un débutant écrit l'exemple de §3 sans connaître la syntaxe LaTeX par cœur.
+
+### Étape 4 — Bibliothèque
+- Choix du dossier racine au premier lancement.
+- Arborescence chapitres / exercices, création depuis un modèle, renommer, déplacer, supprimer (vers la corbeille).
+- Recherche rapide par nom et contenu.
+- ✅ Critère : gérer 50 exercices sur 6 chapitres sans quitter l'application.
+
+### Étape 5 — Images
+- Glisser-déposer, coller depuis le presse-papiers, attribut `{width=…}`.
+- ✅ Critère : une capture d'écran collée apparaît dans l'aperçu et dans le PDF.
+
+### Étape 6 — Graphes
+- Bloc ```` ```graph ```` → SVG, erreurs lisibles.
+- ✅ Critère : courbes nettes dans le PDF, axes et légendes corrects.
+
+### Étape 7 — Distribution
+- Installeurs `.dmg` (Apple Silicon + Intel) et `.exe`.
+- Bibliothèque d'exemple « Getting started » qui montre toutes les fonctionnalités.
+- Notice d'installation (autoriser une app non signée sur Mac et Windows).
+
+### Plus tard
+- Exports `.tex`, `.docx`, `.html`.
+- Thèmes PDF supplémentaires.
+- Schémas de circuits / forces.
+- Signature de code et mises à jour automatiques.
+
+---
+
+## 6. Décisions de configuration
+
+| Réglage | Où | Défaut | Valeurs |
+|---|---|---|---|
+| Séparateur décimal | `typeomaths.yaml` ou front matter (`decimal:`) | `","` (convention française : virgule, espace fine entre milliers, `×` pour les puissances de 10) | `","`, `"."` |
+| Thème de l'interface | Préférences de l'application (`Appearance`) | `System` | `System`, `Light`, `Dark` |
