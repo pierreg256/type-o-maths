@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Graphs: a ```` ```graph ```` block draws functions (`plot: g t^2 / 2`) and measured points
+  (`points: (1, 4.8) (2, 19.4)`), with axis labels, ticks, grid, legend and title; maths allowed in
+  the text. Constants (`g = 9.81`), ranges, line styles and colours are set one per line.
+  Insert → Graph (⌘⇧G / Ctrl+Shift+G) inserts a template. Graphs are sharp vector drawings in the PDF.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

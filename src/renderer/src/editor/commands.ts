@@ -60,6 +60,16 @@ export function insertNumberedEquation(view: EditorView): void {
   insertSnippet(view, blockPrefix(view, from) + '$$\n' + formula + '\n$$ {#eq:${label}}\n${}')
 }
 
+/** A ```graph block to fill in: Tab goes from the end of the range to the y label, then the function. */
+export function insertGraph(view: EditorView): void {
+  const { from } = view.state.selection.main
+  insertSnippet(
+    view,
+    blockPrefix(view, from) +
+      '```graph\nx: t from 0 to ${1:5}, label "t (s)"\ny: label "${2:x (m)}"\nplot: ${3:2t + 1}, label "$x(t)$"\n```\n${4}'
+  )
+}
+
 /**
  * Inserts a catalog entry at the cursor. The selection replaces the first field, and
  * outside maths the command is wrapped in `$…$`.

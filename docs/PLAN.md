@@ -215,17 +215,32 @@ de l'exercice, nom unique généré, lien inséré au curseur.
 
 ```graph
 title: Position vs time
+g = 9.81
 x: t from 0 to 3, label "t (s)"
-y: label "z (m)"
-plot: 9.81*t^2/2, label "z(t)"
-plot: 5*t, label "5t", dashed
+y: label "$z$ (m)"
+plot: g t^2 / 2, label "$z(t)$"
+plot: 5t, label "5t", dashed, color red
+points: (0.5, 1.3) (1, 4.8) (2, 19.4), label "measures"
 grid: true
 ```
 
-- Une clé par ligne ; plusieurs `plot:` autorisés.
-- Expressions évaluées par mathjs (fonctions usuelles : `sin`, `exp`, `sqrt`, `pi`…).
-- Option `y: ... from a to b` pour fixer l'échelle ; sinon automatique.
-- Erreur de syntaxe → cadre rouge avec la ligne fautive.
+- Une indication par ligne : `title`, `x`, `y`, `plot` (plusieurs autorisés), `points`, `grid`,
+  `legend` (`off` pour la masquer), `width` (`70%`, `12cm`…). Les lignes `nom = valeur`
+  définissent des constantes (utilisables dans les fonctions et les bornes : `x: t from 0 to 2T`).
+  `#` commence un commentaire.
+- `x:` nomme la variable (`x` par défaut) et fixe l'intervalle ; `y: from a to b` fixe l'échelle,
+  sinon elle est automatique (les pics d'une asymptote sont ignorés et la courbe y est coupée).
+- Options d'une courbe : `label "…"`, `dashed`, `dotted`, `color red` (blue, red, green, purple,
+  orange, teal, black, gray ou `#rrggbb`). Couleurs automatiques sinon.
+- Formules : langage de calcul intégré (pas de dépendance, rien n'est exécuté comme du code) :
+  `+ - * / ^`, parenthèses, multiplication implicite (`2t`, `2 pi f t`), `sin cos tan asin acos atan
+  atan2 sinh cosh tanh exp ln log sqrt abs min max…`, constantes `pi` (ou `π`) et `e`. Le point est le
+  séparateur décimal dans les formules (la virgule sépare les options) ; les graduations suivent
+  `decimal:`.
+- Titre, étiquettes et légende peuvent contenir des maths `$…$`. La légende se place dans le coin
+  le moins chargé du graphe.
+- Rendu : SVG vectoriel (net dans le PDF) et texte HTML superposé dans la police du document.
+- Erreur → cadre rouge « graph, line N » avec une explication ; comptée dans la barre d'état.
 
 ---
 
@@ -330,6 +345,7 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 ### Étape 6 — Graphes
 - Bloc ```` ```graph ```` → SVG, erreurs lisibles.
 - ✅ Critère : courbes nettes dans le PDF, axes et légendes corrects.
+- Réalisé : **Insert → Graph** (⌘⇧G / Ctrl+Shift+G) insère un modèle ; détails de la syntaxe en §3.5.
 
 ### Étape 7 — Distribution
 - Installeurs `.dmg` (Apple Silicon + Intel) et `.exe`.

@@ -191,6 +191,12 @@ function buildMenu(): void {
           click: () => sendMenu('insert-image')
         },
         {
+          id: 'insert-graph',
+          label: 'Graph',
+          accelerator: 'CmdOrCtrl+Shift+G',
+          click: () => sendMenu('insert-graph')
+        },
+        {
           id: 'insert-numbered-equation',
           label: 'Numbered Equation',
           accelerator: 'CmdOrCtrl+Alt+M',
