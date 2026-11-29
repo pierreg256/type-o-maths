@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The text cursor was black, hence invisible, in dark mode. It now follows the theme in both modes.
+
 ## [0.8.0] - 2026-11-29
 
 ### Added

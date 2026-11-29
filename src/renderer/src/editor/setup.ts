@@ -124,8 +124,17 @@ function imageFiles(list: FileList | null | undefined): File[] {
   return [...(list ?? [])].filter((file) => file.type.startsWith('image/'))
 }
 
+/**
+ * Cursor colour from the app theme. CodeMirror's default cursor (black) is set by a more
+ * specific rule than plain CSS, so the colour must come through an editor theme.
+ */
+const cursorTheme = EditorView.theme({
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--cursor)', borderLeftWidth: '2px' }
+})
+
 export function editorExtensions(callbacks: EditorCallbacks): Extension[] {
   return [
+    cursorTheme,
     highlightSpecialChars(),
     history(),
     drawSelection(),
