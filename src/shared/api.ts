@@ -15,6 +15,7 @@ export type MenuCommand =
   | 'insert-display-math'
   | 'insert-numbered-equation'
   | 'insert-image'
+  | 'insert-graph'
   | 'toggle-symbols'
   | 'toggle-library'
   | 'choose-library'

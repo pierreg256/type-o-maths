@@ -29,6 +29,18 @@ $$ z(t) = \\frac{1}{2} g t^2 + v_0 t + z_0 $$
 - Vectors: $\\vec{F}$, $\\vec{AB}$, $\\uvec{x}$, $\\norm{\\vec{v}}$.
 - Derivatives: $\\dv{x}{t}$, $\\dv[2]{x}{t}$, $\\pdv{T}{x}$.
 
+## Graphs
+
+Plot functions and measurements with a \`graph\` block (**Insert → Graph**):
+
+\`\`\`graph
+g = 9.81
+x: t from 0 to 2, label "t (s)"
+y: label "$z$ (m)"
+plot: g t^2 / 2, label "$z(t) = \\frac{1}{2} g t^2$"
+points: (0.5, 1.3) (1, 4.8) (1.5, 11.2) (2, 19.4), label "measures"
+\`\`\`
+
 ## Exercise 1 — Free fall
 
 A ball is dropped from a height $h = \\SI{20}{m}$ without initial speed.

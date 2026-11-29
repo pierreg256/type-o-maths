@@ -4,6 +4,7 @@ import { resolveMeta, splitFrontMatter, type ConfigError, type ConfigLayer, type
 import { escapeHtml, runningHtml, titleBlockHtml } from './page'
 import type { Decimal } from './physics'
 import { useImages } from './images'
+import { renderGraph } from './graph'
 
 export interface RenderResult {
   /** Document body, including the title block. */
@@ -211,6 +212,18 @@ function createMarkdown(): MarkdownIt {
   })
 
   useImages(md)
+
+  // ```graph blocks are drawn; other fences stay code.
+  const defaultFence = md.renderer.rules.fence!
+  md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+    const token = tokens[idx]
+    if (token.info.trim().toLowerCase() !== 'graph') return defaultFence(tokens, idx, options, env, self)
+    const renderEnv = env as RenderEnv
+    const result = renderGraph(token.content, renderEnv.decimal)
+    if (result.error) renderEnv.mathErrors++
+    const line = token.map ? ` data-line="${token.map[0]}"` : ''
+    return `<div class="graph-block"${line}>${result.html}</div>\n`
+  }
 
   // Tag every block with its source line, used to synchronise scrolling.
   md.core.ruler.push('source_lines', (state) => {

@@ -363,6 +363,9 @@
       case 'insert-display-math':
         editor.insert('display-math')
         break
+      case 'insert-graph':
+        editor.insert('graph')
+        break
       case 'insert-image':
         await insertImageFromDialog()
         break
