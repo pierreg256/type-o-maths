@@ -34,9 +34,9 @@ jobs:
             app: release/win-unpacked/Type-o-maths.exe
             installers: release/*.exe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -71,7 +71,7 @@ jobs:
       - name: Smoke test the packaged app (launch, render, export a PDF)
         run: node e2e/packaged.check.mjs "${{ matrix.app }}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ matrix.name }}
           path: ${{ matrix.installers }}
@@ -83,9 +83,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
