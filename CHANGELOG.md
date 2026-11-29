@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
+Install this version by hand once: from now on, Type-o-maths offers its own updates.
+
 ### Added
 
 - Update check: an **Update to X.Y.Z** button appears when a newer version is published. It shows the
@@ -77,7 +81,8 @@ Not published: the release build failed. Its changes are listed under 0.3.1.
 - Two-way scroll synchronisation and a resizable split.
 - Light and dark appearance, following the system by default.
 
-[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/pierreg256/type-o-maths/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...v0.3.1
 [0.3.0]: https://github.com/pierreg256/type-o-maths/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pierreg256/type-o-maths/compare/v0.1.0...v0.2.0
