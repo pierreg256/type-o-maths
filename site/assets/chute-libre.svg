@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 140" role="img" aria-labelledby="title desc">
+  <title id="title">Positions d’une bille en chute libre</title>
+  <desc id="desc">L’axe z est orienté vers le bas. Les trois positions, relevées à intervalles de temps égaux, sont de plus en plus espacées.</desc>
+  <g fill="none" stroke="#9d8eb6" stroke-width="1">
+    <path d="M44 28h84m-84 22h84m-84 66h84" stroke-dasharray="3 4"/>
+  </g>
+  <path d="M44 19v110m-4-5 4 5 4-5" fill="none" stroke="#55339a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#55339a">
+    <circle cx="128" cy="28" r="5"/><circle cx="128" cy="50" r="5"/><circle cx="128" cy="116" r="5"/>
+  </g>
+  <g font-family="Georgia, serif" font-style="italic" font-size="13" fill="#32234b">
+    <text x="27" y="129">z</text><text x="143" y="32">t = 0</text>
+    <text x="143" y="54">t = Δt</text><text x="143" y="120">t = 2Δt</text>
+  </g>
+</svg>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Installer Type-o-maths, rédiger un exercice de physique, utiliser les formules et exporter une copie en PDF.">
+  <title>Guide d’utilisation — Type-o-maths</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Type-o-maths, accueil"><img src="assets/mark.svg" width="36" height="36" alt="">Type-o-maths</a>
+      <nav aria-label="Navigation principale">
+        <a href="guide.html" aria-current="page">Guide</a>
+        <a href="./#telecharger">Télécharger</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap guide" id="main">
+    <header class="guide-intro">
+      <h1>Guide d’utilisation</h1>
+      <p>De l’installation à ton premier PDF. Les noms des menus et des boutons sont ceux de l’application, en anglais.</p>
+    </header>
+
+    <div class="guide-grid">
+      <nav class="guide-nav" aria-label="Dans ce guide">
+        <a href="#installer">Installer</a>
+        <a href="#rediger">Rédiger un exercice</a>
+        <a href="#formules">Écrire des formules</a>
+        <a href="#bibliotheque">Organiser la bibliothèque</a>
+        <a href="#pdf">Préparer et exporter le PDF</a>
+        <a href="#mise-a-jour">Mettre à jour</a>
+      </nav>
+      <div class="guide-content">
+        <section id="installer">
+          <h2>Installer</h2>
+          <p>Ouvre la <a href="./#telecharger">page des téléchargements</a> et choisis ton installeur. Sur Mac, le menu <strong>À propos de ce Mac</strong> indique si la machine a une puce Apple ou un processeur Intel.</p>
+          <ul>
+            <li><strong>macOS.</strong> Ouvre le fichier <code>.dmg</code> et glisse Type-o-maths dans <strong>Applications</strong>. Si macOS bloque la première ouverture, consulte <strong>Réglages Système → Confidentialité et sécurité</strong>. Autorise l’ouverture uniquement si tu as téléchargé le fichier depuis la release officielle.</li>
+            <li><strong>Windows.</strong> Lance le fichier <code>.exe</code> et suis l’installation. Si SmartScreen intervient, vérifie la provenance du fichier, puis utilise <strong>Informations complémentaires</strong> pour voir les options d’ouverture.</li>
+          </ul>
+        </section>
+
+        <section id="rediger">
+          <h2>Rédiger un exercice</h2>
+          <p>Commence avec <strong>File → New</strong> ou ouvre <a href="exemples/chute-libre.md" download>l’exercice de chute libre</a> avec <strong>File → Open…</strong>. Modifie le Markdown à gauche et vérifie le résultat à droite.</p>
+          <p>Enregistre une première fois avec <strong>File → Save</strong> (<kbd>⌘S</kbd> ou <kbd>Ctrl+S</kbd>). Pour un exercice déjà enregistré, les modifications suivantes sont enregistrées automatiquement.</p>
+        </section>
+
+        <section id="formules">
+          <h2>Écrire des formules</h2>
+          <p>Entoure une formule courte de <code>$</code>. Pour une équation centrée, utilise deux lignes <code>$$</code>. Ajoute un identifiant <code>{#eq:…}</code> à la fin du bloc pour le numéroter, puis cite-le avec <code>@eq:…</code>.</p>
+          <pre><code>Avec $g = \SI{9.81}{m.s^-2}$, on obtient
+
+$$
+z(t) = \frac{1}{2} g t^2
+$$ {#eq:chute}
+
+Voir l’équation @eq:chute.</code></pre>
+          <p>Tape <code>\fr</code> pour afficher la suggestion <code>\frac</code>. Après insertion, <kbd>Tab</kbd> passe d’un champ à l’autre. Le bouton <strong>Symbols</strong> donne accès aux lettres grecques, vecteurs, dérivées et unités. Une formule invalide est signalée dans l’aperçu.</p>
+        </section>
+
+        <section id="bibliotheque">
+          <h2>Organiser la bibliothèque</h2>
+          <p>Choisis un dossier avec <strong>File → Choose Library Folder…</strong> et répartis les fichiers <code>.md</code> dans des sous-dossiers par chapitre. Tu peux aussi ouvrir un fichier individuellement.</p>
+          <p>Utilise <strong>File → Find Exercise…</strong> (<kbd>⌘P</kbd> ou <kbd>Ctrl+P</kbd>) pour rechercher un exercice par titre, chapitre ou contenu.</p>
+        </section>
+
+        <section id="pdf">
+          <h2>Préparer et exporter le PDF</h2>
+          <p>Place les réglages de la copie entre deux lignes <code>---</code>, tout en haut du fichier. Pour partager des réglages entre plusieurs exercices, place-les dans un fichier <code>typeomaths.yaml</code> du dossier.</p>
+          <pre><code>---
+title: Chute libre
+author: Camille
+class: MPSI
+paper: A4
+header:
+  left: "{author}"
+  right: "{class}"
+footer:
+  center: "{page} / {pages}"
+---</code></pre>
+          <p>Une fois la copie relue, clique sur <strong>Export PDF</strong> en bas à droite, puis choisis le nom et le dossier du PDF. Ouvre le fichier pour vérifier les sauts de page avant de le rendre.</p>
+        </section>
+
+        <section id="mise-a-jour">
+          <h2>Mettre à jour</h2>
+          <p>Depuis la v0.4.0, Type-o-maths affiche <strong>Update to…</strong> quand une version est disponible. Le menu <strong>Check for Updates…</strong> lance aussi une vérification manuelle. Il se trouve dans le menu de l’application sur Mac et dans <strong>Help</strong> sur Windows.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <a class="brand" href="./"><img src="assets/mark.svg" width="28" height="28" alt="">Type-o-maths</a>
+    <a href="./#telecharger">Télécharger</a>
+    <a href="https://github.com/pierreg256/type-o-maths">Dépôt GitHub</a>
+  </footer>
+</body>
+</html>

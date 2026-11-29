@@ -66,3 +66,12 @@ on Windows). When there is one, an **Update to X.Y.Z** button appears in the sta
 
 The check reads `releases/latest` of this repository, which must therefore be public.
 Pre-releases (`vX.Y.Z-label`) are never offered.
+
+## Project website
+
+The French presentation and user guide live at
+[Type-o-maths on GitHub Pages](https://pierreg256.github.io/type-o-maths/).
+
+The static files are in `site/`. Preview locally with `python3 -m http.server 8000 --directory site`.
+The Pages workflow publishes this directory when it changes on `main`. Downloads point to the
+latest GitHub release and do not require a website update for each new version.
