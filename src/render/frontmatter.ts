@@ -1,4 +1,5 @@
 import { parse as parseYaml } from 'yaml'
+import type { Decimal } from './physics'
 
 /** Left / center / right slots of a running header or footer. */
 export interface Slots {
@@ -15,7 +16,7 @@ export interface DocumentMeta {
   footer: Slots
   titleblock: boolean
   lang: string
-  decimal: string
+  decimal: Decimal
 }
 
 /** A `typeomaths.yaml` file (or the front matter), as raw text. */
@@ -36,7 +37,7 @@ const EMPTY_SLOTS: Slots = { left: '', center: '', right: '' }
 /** Application defaults: no header, page numbers centred in the footer, like LaTeX `article`. */
 const DEFAULTS = {
   lang: 'fr',
-  decimal: ',',
+  decimal: ',' as Decimal,
   header: { ...EMPTY_SLOTS },
   footer: { left: '', center: '{page} / {pages}', right: '' }
 }
@@ -121,7 +122,7 @@ export function resolveMeta(
   }
 
   const lang = typeof raw.lang === 'string' && raw.lang ? raw.lang : DEFAULTS.lang
-  const decimal = raw.decimal === '.' ? '.' : DEFAULTS.decimal
+  const decimal: Decimal = raw.decimal === '.' ? '.' : DEFAULTS.decimal
 
   const fields: Record<string, string> = { today: formatDate(isoDay(today), lang) }
   for (const [key, value] of Object.entries(raw)) {

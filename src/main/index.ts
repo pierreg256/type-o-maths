@@ -84,6 +84,36 @@ function buildMenu(): void {
     },
     { role: 'editMenu' },
     {
+      label: 'Insert',
+      submenu: [
+        {
+          id: 'insert-inline-math',
+          label: 'Inline Math  $…$',
+          accelerator: 'CmdOrCtrl+M',
+          click: () => sendMenu('insert-inline-math')
+        },
+        {
+          id: 'insert-display-math',
+          label: 'Display Math  $$…$$',
+          accelerator: 'CmdOrCtrl+Shift+M',
+          click: () => sendMenu('insert-display-math')
+        },
+        {
+          id: 'insert-numbered-equation',
+          label: 'Numbered Equation',
+          accelerator: 'CmdOrCtrl+Alt+M',
+          click: () => sendMenu('insert-numbered-equation')
+        },
+        { type: 'separator' },
+        {
+          id: 'toggle-symbols',
+          label: 'Symbols…',
+          accelerator: 'CmdOrCtrl+Shift+P',
+          click: () => sendMenu('toggle-symbols')
+        }
+      ]
+    },
+    {
       label: 'View',
       submenu: [
         {
@@ -103,7 +133,16 @@ function buildMenu(): void {
         ...(app.isPackaged ? [] : [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }])
       ]
     },
-    { role: 'windowMenu' },
+    // Cmd+M inserts maths here, so Minimize keeps no shortcut.
+    {
+      label: 'Window',
+      role: 'window',
+      submenu: [
+        { role: 'minimize', accelerator: '' },
+        { role: 'zoom' },
+        ...(isMac ? [{ type: 'separator' as const }, { role: 'front' as const }] : [{ role: 'close' as const }])
+      ]
+    },
     {
       role: 'help',
       submenu: [

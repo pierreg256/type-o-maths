@@ -1,8 +1,16 @@
 import katex from 'katex'
+import { expandPhysics, NotationError, PHYSICS_MACROS, type Decimal } from './physics'
 
 export interface MathResult {
   html: string
   error: string | null
+}
+
+export interface MathOptions {
+  /** Decimal separator for \num and \SI. */
+  decimal?: Decimal
+  /** Equation number shown on the right of a display formula. */
+  tag?: string
 }
 
 const MAX_CACHE = 2000
@@ -13,26 +21,33 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * Renders one formula with KaTeX. Results are cached so unchanged formulas are not
- * re-rendered on every keystroke. Errors never throw: they render as a red inline box.
+ * Renders one formula with KaTeX, physics notation included. Results are cached so
+ * unchanged formulas are not re-rendered on every keystroke. Errors never throw: they
+ * render as a red box showing the formula and the message.
  */
-export function renderMath(source: string, displayMode: boolean): MathResult {
-  const key = (displayMode ? 'D' : 'I') + source
+export function renderMath(source: string, displayMode: boolean, options: MathOptions = {}): MathResult {
+  const decimal = options.decimal ?? ','
+  const key = `${displayMode ? 'D' : 'I'}${decimal}${options.tag ?? ''}\u0000${source}`
   const cached = cache.get(key)
   if (cached) return cached
 
   let result: MathResult
   try {
-    const html = katex.renderToString(source, {
+    let tex = expandPhysics(source, decimal)
+    if (options.tag) tex += `\\tag{${options.tag}}`
+    const html = katex.renderToString(tex, {
       displayMode,
       throwOnError: true,
       strict: 'ignore',
       trust: false,
-      output: 'htmlAndMathml'
+      output: 'htmlAndMathml',
+      // KaTeX adds \gdef definitions to this object: give it a fresh copy every time.
+      macros: { ...PHYSICS_MACROS }
     })
     result = { html, error: null }
   } catch (err) {
-    const message = err instanceof katex.ParseError ? err.rawMessage : String(err)
+    const message =
+      err instanceof katex.ParseError ? err.rawMessage : err instanceof NotationError ? err.message : String(err)
     const tag = displayMode ? 'div' : 'span'
     result = {
       html:

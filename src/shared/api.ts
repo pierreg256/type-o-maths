@@ -5,7 +5,16 @@ export interface OpenedDocument {
   content: string
 }
 
-export type MenuCommand = 'new' | 'open' | 'save' | 'save-as' | 'export-pdf'
+export type MenuCommand =
+  | 'new'
+  | 'open'
+  | 'save'
+  | 'save-as'
+  | 'export-pdf'
+  | 'insert-inline-math'
+  | 'insert-display-math'
+  | 'insert-numbered-equation'
+  | 'toggle-symbols'
 
 /** A `typeomaths.yaml` file (or the front matter), as raw text. Mirrors @render/frontmatter. */
 export interface ConfigLayerData {

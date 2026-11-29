@@ -110,6 +110,16 @@ main {
   overflow: hidden;
 }
 
+.pane.source {
+  display: flex;
+  flex-direction: column;
+}
+
+.source-editor {
+  flex: 1;
+  min-height: 0;
+}
+
 .divider {
   position: relative;
   background: var(--border);
@@ -184,7 +194,7 @@ main {
   color: var(--status-error);
 }
 
-.export {
+.bar-button {
   height: 20px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -196,16 +206,21 @@ main {
   cursor: pointer;
 }
 
-.export:hover:not(:disabled) {
+.bar-button:hover:not(:disabled) {
   border-color: var(--divider-hover);
 }
 
-.export:focus-visible {
+.bar-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.export:disabled {
+.bar-button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.bar-button:disabled {
   color: var(--muted);
   cursor: default;
 }
@@ -381,4 +396,156 @@ main {
   color: #a5281b;
   font-family: var(--ui-font);
   font-size: 12px;
+}
+
+/* ---------- Symbols palette ---------- */
+.symbols {
+  display: flex;
+  flex-direction: column;
+  height: 210px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.symbols-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.symbols-tabs button {
+  flex: none;
+  padding: 4px 9px 5px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.symbols-tabs button:hover {
+  color: var(--editor-fg);
+}
+
+.symbols-tabs button.active {
+  color: var(--editor-fg);
+  border-bottom-color: var(--accent);
+}
+
+.symbols-tabs .spacer {
+  flex: 1;
+}
+
+.symbols-tabs .close {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.symbols-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-auto-rows: 48px;
+  gap: 4px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--editor-bg);
+  color: var(--editor-fg);
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--accent);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tile .katex {
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+/* ---------- Autocompletion ---------- */
+.cm-tooltip.cm-tooltip-autocomplete {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--editor-bg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.15);
+  overflow: hidden;
+}
+
+.cm-tooltip-autocomplete > ul {
+  font-family: var(--code-font);
+  font-size: 13px;
+  max-height: 16em;
+}
+
+.cm-tooltip-autocomplete > ul > li {
+  padding: 3px 10px !important;
+}
+
+.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--selection);
+  color: var(--editor-fg);
+}
+
+.cm-completionDetail {
+  margin-left: 1em;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.cm-completionMatchedText {
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.cm-tooltip.cm-completionInfo {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--editor-bg);
+  padding: 8px 12px;
+}
+
+.cm-latex-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cm-latex-info-formula .katex-display {
+  margin: 0;
+}
+
+.cm-latex-info code {
+  color: var(--muted);
+  font-family: var(--code-font);
+  font-size: 12px;
+}
+
+/* Snippet fields to fill in (after a completion or a palette insert). */
+.cm-snippetField {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 2px;
 }

@@ -1,7 +1,8 @@
 import markdownIt, { type Env, type MarkdownIt, type StateBlock, type StateInline } from 'markdown-it'
 import { renderMath } from './math'
 import { resolveMeta, splitFrontMatter, type ConfigError, type ConfigLayer, type DocumentMeta } from './frontmatter'
-import { runningHtml, titleBlockHtml } from './page'
+import { escapeHtml, runningHtml, titleBlockHtml } from './page'
+import type { Decimal } from './physics'
 
 export interface RenderResult {
   /** Document body, including the title block. */
@@ -12,12 +13,18 @@ export interface RenderResult {
   meta: DocumentMeta
   /** Number of formulas that failed to render. */
   mathErrors: number
+  /** References to unknown equation labels, and labels used twice. */
+  refErrors: number
   /** Invalid YAML in the front matter or a typeomaths.yaml file. */
   configErrors: ConfigError[]
 }
 
 interface RenderEnv extends Env {
   mathErrors: number
+  refErrors: number
+  decimal: Decimal
+  /** Equation label → number, filled before inline content is rendered. */
+  equations: Record<string, number>
 }
 
 const DOLLAR = 0x24
@@ -60,6 +67,23 @@ function mathInline(state: StateInline, silent: boolean): boolean {
   return true
 }
 
+/** Closing `$$`, optionally followed by an equation label: `$$ {#eq:newton}`. */
+const CLOSING = /\$\$\s*(?:\{#(eq:[\w:.-]+)\}\s*)?$/
+
+/** `@eq:newton` → the equation's number, "(1)". Not after a letter or digit (e-mail addresses). */
+function equationRef(state: StateInline, silent: boolean): boolean {
+  if (state.src.charCodeAt(state.pos) !== 0x40) return false
+  if (state.pos > 0 && /\w/.test(state.src[state.pos - 1])) return false
+  const match = /^@(eq:[\w:.-]*\w)/.exec(state.src.slice(state.pos, state.posMax))
+  if (!match) return false
+  if (!silent) {
+    const token = state.push('eq_ref', '', 0)
+    token.content = match[1]
+  }
+  state.pos += match[0].length
+  return true
+}
+
 /**
  * Display math: a block starting with `$$` and ending with `$$`, on one line or several.
  * An unclosed `$$` (while typing) is left as plain text rather than swallowing the document.
@@ -74,9 +98,12 @@ function mathBlock(state: StateBlock, startLine: number, endLine: number, silent
   let lastLine = ''
   let line = startLine
   let closed = false
+  let label: string | undefined
 
-  if (firstLine.trim().endsWith('$$')) {
-    firstLine = firstLine.trim().slice(0, -2)
+  const first = CLOSING.exec(firstLine)
+  if (first) {
+    firstLine = firstLine.slice(0, first.index)
+    label = first[1]
     closed = true
   }
   while (!closed) {
@@ -85,9 +112,11 @@ function mathBlock(state: StateBlock, startLine: number, endLine: number, silent
     const pos = state.bMarks[line] + state.tShift[line]
     const max = state.eMarks[line]
     if (pos < max && state.sCount[line] < state.blkIndent) break
-    const text = state.src.slice(pos, max).trim()
-    if (text.endsWith('$$')) {
-      lastLine = text.slice(0, -2)
+    const text = state.src.slice(pos, max)
+    const end = CLOSING.exec(text)
+    if (end) {
+      lastLine = text.slice(0, end.index)
+      label = end[1]
       closed = true
     }
   }
@@ -100,6 +129,7 @@ function mathBlock(state: StateBlock, startLine: number, endLine: number, silent
   token.content = [firstLine, middle, lastLine].filter((part) => part.trim() !== '').join('\n')
   token.map = [startLine, line + 1]
   token.markup = '$$'
+  token.meta = { label }
   state.line = line + 1
   return true
 }
@@ -108,22 +138,61 @@ function createMarkdown(): MarkdownIt {
   const md = markdownIt({ html: false, linkify: true, typographer: false })
 
   md.inline.ruler.after('escape', 'math_inline', mathInline)
+  md.inline.ruler.after('math_inline', 'eq_ref', equationRef)
   md.block.ruler.before('fence', 'math_block', mathBlock, {
     alt: ['paragraph', 'reference', 'blockquote', 'list']
   })
 
   md.renderer.rules.math_inline = (tokens, idx, _options, env) => {
-    const result = renderMath(tokens[idx].content, false)
+    const result = renderMath(tokens[idx].content, false, { decimal: (env as RenderEnv).decimal })
     if (result.error) (env as RenderEnv).mathErrors++
     return result.html
   }
   md.renderer.rules.math_block = (tokens, idx, _options, env) => {
     const token = tokens[idx]
-    const result = renderMath(token.content, true)
-    if (result.error) (env as RenderEnv).mathErrors++
+    const renderEnv = env as RenderEnv
+    const { label, number, duplicate } = (token.meta ?? {}) as { label?: string; number?: number; duplicate?: boolean }
+    const result = renderMath(token.content, true, {
+      decimal: renderEnv.decimal,
+      tag: number === undefined ? undefined : String(number)
+    })
+    if (result.error) renderEnv.mathErrors++
     const line = token.map ? ` data-line="${token.map[0]}"` : ''
-    return `<div class="math-display"${line}>${result.html}</div>\n`
+    const id = label && !duplicate ? ` id="${escapeHtml(label)}"` : ''
+    let note = ''
+    if (duplicate) {
+      renderEnv.refErrors++
+      note = `<div class="ref-error">The label ${escapeHtml(label!)} is used by two equations.</div>`
+    }
+    return `<div class="math-display"${line}${id}>${result.html}</div>\n${note}`
   }
+
+  md.renderer.rules.eq_ref = (tokens, idx, _options, env) => {
+    const label = tokens[idx].content
+    const number = (env as RenderEnv).equations[label]
+    if (number === undefined) {
+      ;(env as RenderEnv).refErrors++
+      return `<span class="ref-error" title="No equation is labelled ${escapeHtml(label)}">(??)</span>`
+    }
+    return `<a class="eq-ref" href="#${escapeHtml(label)}">(${number})</a>`
+  }
+
+  // Number labelled equations in order, before inline content (and references) is parsed.
+  md.core.ruler.after('block', 'equation_numbers', (state) => {
+    const env = state.env as RenderEnv
+    let count = 0
+    for (const token of state.tokens) {
+      const meta = token.type === 'math_block' ? (token.meta as { label?: string; number?: number; duplicate?: boolean } | null) : null
+      const label = meta?.label
+      if (!meta || !label) continue
+      if (label in env.equations) {
+        meta.duplicate = true
+        continue
+      }
+      env.equations[label] = ++count
+      meta.number = count
+    }
+  })
 
   // Tag every block with its source line, used to synchronise scrolling.
   md.core.ruler.push('source_lines', (state) => {
@@ -144,10 +213,10 @@ const md = createMarkdown()
  * apply to it, lowest priority first; the document's own front matter comes last. Never throws.
  */
 export function renderDocument(source: string, layers: ConfigLayer[] = [], today?: Date): RenderResult {
-  const env: RenderEnv = { mathErrors: 0 }
   const { yaml, body } = splitFrontMatter(source)
   const allLayers = yaml === null ? layers : [...layers, { source: 'front matter', text: yaml }]
   const { meta, errors } = resolveMeta(allLayers, today)
+  const env: RenderEnv = { mathErrors: 0, refErrors: 0, decimal: meta.decimal, equations: {} }
   const html = titleBlockHtml(meta) + md.render(body, env)
   return {
     html,
@@ -155,6 +224,7 @@ export function renderDocument(source: string, layers: ConfigLayer[] = [], today
     footerHtml: runningHtml(meta.footer, meta, 'footer'),
     meta,
     mathErrors: env.mathErrors,
+    refErrors: env.refErrors,
     configErrors: errors
   }
 }

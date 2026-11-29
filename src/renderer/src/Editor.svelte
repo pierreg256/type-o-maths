@@ -3,6 +3,8 @@
   import { EditorState } from '@codemirror/state'
   import { EditorView } from '@codemirror/view'
   import { editorExtensions } from './editor/setup'
+  import type { LatexEntry } from './editor/catalog'
+  import { insertDisplayMath, insertEntry, insertInlineMath, insertNumberedEquation } from './editor/commands'
 
   interface Props {
     onChange: (text: string) => void
@@ -21,6 +23,19 @@
   export function setDocument(doc: string): void {
     view?.setState(createState(doc))
     view?.scrollDOM.scrollTo({ top: 0 })
+  }
+
+  export type InsertCommand = 'inline-math' | 'display-math' | 'numbered-equation'
+
+  export function insert(command: InsertCommand): void {
+    if (!view) return
+    if (command === 'inline-math') insertInlineMath(view)
+    else if (command === 'display-math') insertDisplayMath(view)
+    else insertNumberedEquation(view)
+  }
+
+  export function insertLatex(entry: LatexEntry): void {
+    if (view) insertEntry(view, entry)
   }
 
   export function focus(): void {
