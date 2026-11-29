@@ -51,6 +51,15 @@ scientifique en Markdown + LaTeX, avec aperçu en direct et export PDF.
   test de fumée de l'app empaquetée (lancement, rendu, export PDF), puis publication d'une
   release GitHub avec la section du changelog. Un tag `vX.Y.Z-label` crée une pré-version.
   Le lancement manuel (« Run workflow ») construit les installeurs sans rien publier.
+- **Mises à jour** : l'application installée interroge `releases/latest` du dépôt (public) au
+  démarrage puis toutes les 6 heures, ou via « Check for Updates… ». Si une version plus récente
+  existe, un bouton « Update to X.Y.Z » apparaît : notes de version, téléchargement de l'installeur
+  du système (`-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`), vérification de la taille et de
+  l'empreinte SHA-256 publiée par GitHub, puis :
+  Windows → l'application quitte (en sauvegardant) et lance l'installeur ;
+  Mac (application non signée) → l'image disque s'ouvre et l'application quitte ; l'élève glisse
+  l'application dans Applications (« Remplacer »). Une signature Apple permettrait plus tard une
+  mise à jour silencieuse. Seuls les fichiers des releases de ce dépôt sont acceptés.
 
 ### Architecture
 
