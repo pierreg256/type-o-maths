@@ -13,5 +13,12 @@
         "reason": "Codex: faux positif sur la bande Téléchargement. Son conteneur interne .wrap ajoute 16 px de marge latérale sur mobile et au moins 24 px sur ordinateur. .download-inner ajoute au moins 44 px de padding vertical. Rendu vérifié à 390 et 1440 px."
       }
     ]
+  },
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
   }
 }

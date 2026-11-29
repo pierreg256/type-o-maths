@@ -8,4 +8,8 @@ release/
 .claude/settings.local.json
 test-results/
 playwright-report/
-release/
+
+# Impeccable: the shared config (.impeccable/config.json) is committed;
+# personal consent and the detector cache stay on each machine.
+.impeccable/config.local.json
+.impeccable/hook.cache.json
