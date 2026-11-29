@@ -234,3 +234,22 @@
   font-size: 0.9em;
   opacity: 0.85;
 }
+
+/* ---------- Equation references ---------- */
+.tom-doc a.eq-ref {
+  text-decoration: none;
+}
+
+.tom-doc .ref-error {
+  color: #a5281b;
+  background: #fdf1ef;
+  border-radius: 3px;
+  padding: 0 2px;
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8em;
+}
+
+.tom-doc div.ref-error {
+  margin: -0.4em 0 0.8em;
+  padding: 2px 6px;
+}

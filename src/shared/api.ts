@@ -5,7 +5,16 @@ export interface OpenedDocument {
   content: string
 }
 
-export type MenuCommand = 'new' | 'open' | 'save' | 'save-as' | 'export-pdf'
+export type MenuCommand =
+  | 'new'
+  | 'open'
+  | 'save'
+  | 'save-as'
+  | 'export-pdf'
+  | 'insert-inline-math'
+  | 'insert-display-math'
+  | 'insert-numbered-equation'
+  | 'toggle-symbols'
 
 /** A `typeomaths.yaml` file (or the front matter), as raw text. Mirrors @render/frontmatter. */
 export interface ConfigLayerData {
@@ -43,8 +52,8 @@ export interface TypeOMathsApi {
   exportPdf(source: string, documentPath: string | null): Promise<string | null>
   /** Print window only: the document to render. */
   getPrintJob(): Promise<PrintJob>
-  /** Print window only: rendering finished (fonts and images loaded). */
-  printReady(): void
+  /** Print window only: rendering finished (fonts and images loaded); gives the page size. */
+  printReady(page: { widthMm: number; heightMm: number }): void
   onMenuCommand(callback: (command: MenuCommand) => void): void
   onBeforeClose(callback: () => void): void
 }

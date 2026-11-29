@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Physics notation: `\SI{9.81}{m.s^-2}`, `\unit{}`, `\num{6.02e23}` (decimal comma by default),
+  `\vec` with a full-width arrow, `\uvec`, `\norm`, `\abs`, `\dv`, `\pdv`, upright `\e`, `\i`, `\d`.
+- Numbered equations: `$$ … $$ {#eq:label}` and references with `@eq:label`.
+- Autocompletion of LaTeX commands with a rendered preview; Tab moves between the boxes.
+  Outside maths, the command is inserted between dollars. `@eq:` suggests equation labels.
+- Symbols palette (bottom right, ⌘⇧P / Ctrl+Shift+P): Greek letters, operators, vectors,
+  derivatives, units, structures… inserted with one click.
+- Insert menu: inline maths (⌘M / Ctrl+M), display maths (⌘⇧M), numbered equation (⌘⌥M / Ctrl+Alt+M).
+- The welcome document shows the new notation and helpers.
+- `paper:` setting (front matter or `typeomaths.yaml`) to choose the page format: A4 (default), A3, A5,
+  Letter, Legal, optionally `landscape`. The preview sheet and the PDF follow it.
+
+### Changed
+
+- On Mac, ⌘M inserts inline maths instead of minimising the window (Window → Minimize remains).
+- The PDF engine now receives the page size explicitly, in addition to the CSS `@page` rule.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

@@ -1,14 +1,5 @@
 import { parseTemplate, type DocumentMeta, type Slots } from './frontmatter'
 
-/** A4 page geometry, shared by the preview sheet and the PDF (see theme/article.css). */
-export const PAGE = {
-  widthMm: 210,
-  heightMm: 297,
-  marginTopMm: 25,
-  marginBottomMm: 25,
-  marginSideMm: 22
-}
-
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
@@ -44,7 +35,8 @@ export function pageCss(meta: DocumentMeta): string {
   }
   add(meta.header, 'top')
   add(meta.footer, 'bottom')
-  return `@page { size: A4; margin: ${PAGE.marginTopMm}mm ${PAGE.marginSideMm}mm ${PAGE.marginBottomMm}mm; ${boxes.join(' ')} }`
+  const p = meta.paper
+  return `@page { size: ${p.widthMm}mm ${p.heightMm}mm; margin: ${p.marginTopMm}mm ${p.marginSideMm}mm ${p.marginBottomMm}mm; ${boxes.join(' ')} }`
 }
 
 /**

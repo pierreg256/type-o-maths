@@ -19,12 +19,13 @@ import { HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput } fr
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import { tags } from '@lezer/highlight'
+import { MATH_REGION } from './mathRegions'
+import { latexAutocomplete } from './completion'
 
 /**
  * Highlights `$...$` and `$$...$$` regions, and LaTeX commands inside them.
  * Markdown's own parser does not know about maths, so this runs as a decoration pass.
  */
-const MATH_REGION = /\$\$[\s\S]*?\$\$|(?<![\\$])\$(?![\s$])(?:\\.|[^$\\\n])+?(?<!\s)\$/g
 const LATEX_COMMAND = /\\(?:[a-zA-Z]+|.)/g
 
 const mathMark = Decoration.mark({ class: 'cm-math' })
@@ -133,6 +134,7 @@ export function editorExtensions(callbacks: EditorCallbacks): Extension[] {
     markdown({ base: markdownLanguage, codeLanguages: languages, extensions: [frontMatter] }),
     syntaxHighlighting(markdownHighlight),
     mathHighlighter,
+    latexAutocomplete,
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
     EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of((update) => {

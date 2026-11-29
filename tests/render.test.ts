@@ -55,3 +55,53 @@ describe('renderDocument', () => {
     expect(html).toContain('<p data-line="5">')
   })
 })
+
+describe('numbered equations', () => {
+  const doc = [
+    'See @eq:newton and @eq:energy.',
+    '',
+    '$$',
+    '\\sum \\vec{F} = m \\vec{a}',
+    '$$ {#eq:newton}',
+    '',
+    '$$ x = 1 $$',
+    '',
+    '$$ E = \\frac{1}{2} m v^2 $$ {#eq:energy}'
+  ].join('\n')
+
+  it('numbers labelled equations in order and links references', () => {
+    const { html, refErrors, mathErrors } = renderDocument(doc)
+    expect(mathErrors).toBe(0)
+    expect(refErrors).toBe(0)
+    expect(html).toContain('<a class="eq-ref" href="#eq:newton">(1)</a>')
+    expect(html).toContain('<a class="eq-ref" href="#eq:energy">(2)</a>')
+    expect(html).toContain('id="eq:newton"')
+    expect(html.match(/class="katex-tag"/g)).toHaveLength(2)
+  })
+
+  it('flags unknown references and duplicate labels', () => {
+    const { html, refErrors } = renderDocument('@eq:missing\n\n$$ a $$ {#eq:a}\n\n$$ b $$ {#eq:a}')
+    expect(html).toContain('(??)')
+    expect(html).toContain('is used by two equations')
+    expect(refErrors).toBe(2)
+  })
+
+  it('ignores e-mail-like text', () => {
+    expect(renderDocument('mail me@eq:x').html).not.toContain('(??)')
+  })
+
+  it('uses the decimal separator from the settings', () => {
+    expect(renderDocument('$\\num{9.81}$').html).toContain('9,81')
+    expect(renderDocument('---\ndecimal: "."\n---\n$\\num{9,81}$').html).toContain('9.81')
+  })
+})
+
+describe('welcome document', () => {
+  it('renders with exactly the one intentional error', async () => {
+    const { WELCOME_DOCUMENT } = await import('../src/main/welcome')
+    const { html, mathErrors, refErrors } = renderDocument(WELCOME_DOCUMENT)
+    expect(mathErrors).toBe(1)
+    expect(refErrors).toBe(0)
+    expect(html).toContain('<a class="eq-ref" href="#eq:newton">(1)</a>')
+  })
+})

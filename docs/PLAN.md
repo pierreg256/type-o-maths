@@ -108,6 +108,7 @@ header:
 footer:
   center: "{page} / {pages}"
 titleblock: true        # affiche le grand titre en haut de la première page
+paper: A4               # format de page (A4 par défaut)
 ---
 ```
 
@@ -115,6 +116,10 @@ Variables réservées : `{page}`, `{pages}`, `{today}`. Un `{nom}` inconnu reste
 pour repérer facilement une faute de frappe.
 Dates : `date: today` donne la date du jour ; une date `AAAA-MM-JJ` est écrite en toutes lettres
 dans la langue du document (`lang: fr` par défaut → « 29 novembre 2026 »).
+Format de page : `paper:` accepte `A4` (défaut), `A3`, `A5`, `Letter`, `Legal`, en majuscules ou
+minuscules, éventuellement suivi de `landscape` (`paper: A4 landscape`). Il s'hérite comme les autres
+clés (un `paper:` dans `typeomaths.yaml` vaut pour tout le dossier). Une valeur inconnue est signalée
+en haut de l'aperçu et A4 est utilisé. Les marges suivent le format (A5 : marges réduites).
 Autres clés : `subtitle` (sous le titre), `lang` (langue : dates et césure),
 `titleblock` (vrai par défaut dès qu'il y a un `title`).
 `header` et `footer` se combinent case par case entre les niveaux ; `header: false` supprime l'en-tête.
@@ -145,6 +150,9 @@ footer:
 - Markdown standard (CommonMark + tableaux GFM).
 - Maths en ligne : `$...$` ; en bloc : `$$...$$`.
 - Équations numérotées : `$$ ... $$ {#eq:newton}` puis référence `@eq:newton` → « (1) ».
+  Seules les équations étiquetées sont numérotées (comme `equation` / `equation*` en LaTeX),
+  dans l'ordre du document. Une référence inconnue s'affiche « (??) » en rouge, une étiquette
+  utilisée deux fois est signalée ; la barre d'état compte ces problèmes.
 - Erreur LaTeX : la formule s'affiche en rouge avec le message KaTeX, le reste du document continue de s'afficher.
 
 ### 3.3 Macros physique
@@ -154,13 +162,20 @@ footer:
 | `\SI{9,81}{m.s^-2}` | 9,81 m·s⁻² (espace fine, unités droites) |
 | `\unit{kg.m^2}` | kg·m² |
 | `\num{6.02e23}` | 6,02 × 10²³ |
-| `\vec{F}` | F avec flèche |
-| `\uvec{x}` | vecteur unitaire (chapeau) |
+| `\vec{F}`, `\vec{AB}` | flèche sur tout le nom (convention française, `\overrightarrow`) |
+| `\uvec{x}` | vecteur unitaire $\vec{u_x}$ (convention prépa) |
 | `\norm{\vec{v}}` | ‖v‖ |
 | `\dv{x}{t}`, `\dv[2]{x}{t}` | dx/dt, d²x/dt² (d droit) |
-| `\pdv{f}{x}` | ∂f/∂x |
+| `\pdv{f}{x}`, `\pdv[2]{f}{x}`, `\pdv{f}{x}{y}` | ∂f/∂x, ∂²f/∂x², dérivée croisée |
 | `\abs{x}` | \|x\| |
 | `\e`, `\i`, `\d` | e, i, d droits |
+
+Unités (`\SI`, `\unit`) : facteurs séparés par `.`, `*` ou un espace, puissances `^-2` ;
+tout ce qui suit `/` passe au dénominateur en puissances négatives (`m/s^2` → m·s⁻²).
+Symboles spéciaux : `ohm` → Ω, `deg` → °, `degC` → °C, `%`, préfixe micro `u` (`uF` → µF) ou `µ`.
+Nombres (`\num`, `\SI`) : `,` ou `.` acceptés en entrée, `e` pour les puissances de 10,
+incertitude avec `+-` ; chiffres groupés par trois à partir de 5 chiffres.
+Une erreur de syntaxe (argument manquant…) s'affiche dans le cadre rouge avec une explication.
 
 ### 3.4 Images
 
@@ -215,7 +230,15 @@ grid: true
   (`System` | `Light` | `Dark`), **par défaut `System`** (suit le réglage de macOS / Windows
   et bascule en direct). Le thème s'applique à l'éditeur, à la barre latérale et au fond de
   l'aperçu ; les pages A4 de l'aperçu et le PDF restent toujours noir sur blanc.
-- Raccourcis : `Cmd/Ctrl+E` export PDF, `Cmd/Ctrl+N` nouvel exercice, `Cmd/Ctrl+P` recherche rapide, `Cmd/Ctrl+M` insérer une équation.
+- Raccourcis : `Cmd/Ctrl+E` export PDF, `Cmd/Ctrl+N` nouvel exercice, `Cmd/Ctrl+P` recherche rapide,
+  `Cmd/Ctrl+M` maths en ligne `$…$`, `Cmd/Ctrl+Shift+M` maths en bloc, `Cmd/Ctrl+Alt+M` équation
+  numérotée, `Cmd/Ctrl+Shift+P` palette Symbols. Sur Mac, ⌘M remplace donc « Réduire la fenêtre »
+  (toujours disponible dans le menu Window, sans raccourci).
+- Autocomplétion : dès `\` + une lettre ; Entrée ou Tab choisit, Tab passe d'un champ à l'autre,
+  un aperçu rendu de la commande s'affiche à côté. Hors maths, la commande est insérée entre `$…$`.
+  `@eq:` propose les étiquettes d'équations du document.
+- Palette Symbols : onglets Structures, Greek, Operators, Relations, Calculus, Vectors, Units,
+  Arrows, Functions, Accents. Le texte sélectionné va dans la première case de la commande.
 
 ---
 
@@ -237,6 +260,8 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Aperçu sur feuille A4 continue ; export `printToPDF` dans une fenêtre cachée qui utilise le même
   pipeline de rendu, avec règle CSS `@page` (Chromium natif, sans Paged.js).
 - Signets du PDF générés à partir des titres ; le PDF s'ouvre après l'export.
+- Format de page choisi dans l'en-tête YAML (`paper:`, A4 par défaut) : appliqué à la feuille de
+  l'aperçu, à la règle `@page` et explicitement à `printToPDF` (dont la valeur par défaut serait Letter).
 - ✅ Critère : le PDF est identique à l'aperçu ; tests de non-régression sur des PDF de référence.
 
 ### Étape 3 — Aide à la saisie
@@ -244,6 +269,8 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Autocomplétion LaTeX + snippets, palette Symbols, modèles d'équations.
 - Équations numérotées et références.
 - ✅ Critère : un débutant écrit l'exemple de §3 sans connaître la syntaxe LaTeX par cœur.
+- Catalogue unique (`src/renderer/src/editor/catalog.ts`) pour l'autocomplétion et la palette ;
+  un test vérifie que chaque entrée se rend sans erreur.
 
 ### Étape 4 — Bibliothèque
 - Choix du dossier racine au premier lancement.

@@ -18,7 +18,8 @@ async function main(): Promise<void> {
 
   await document.fonts.ready
   await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)))
-  requestAnimationFrame(() => requestAnimationFrame(() => window.api.printReady()))
+  const { widthMm, heightMm } = result.meta.paper
+  requestAnimationFrame(() => requestAnimationFrame(() => window.api.printReady({ widthMm, heightMm })))
 }
 
 void main()

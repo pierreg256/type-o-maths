@@ -2,9 +2,11 @@
   import { onMount } from 'svelte'
   import { renderDocument } from '@render/markdown'
   import type { ConfigError } from '@render/frontmatter'
+  import { DEFAULT_PAPER, type Paper } from '@render/paper'
   import type { ConfigLayerData, MenuCommand } from '@shared/api'
   import Editor from './Editor.svelte'
   import Preview from './Preview.svelte'
+  import Symbols from './Symbols.svelte'
 
   const AUTOSAVE_DELAY_MS = 1000
   const SCROLL_LOCK_MS = 150
@@ -24,11 +26,14 @@
   let headerHtml = $state('')
   let footerHtml = $state('')
   let lang = $state('fr')
+  let paper = $state<Paper>(DEFAULT_PAPER)
   let configErrors = $state<ConfigError[]>([])
   let configLayers: ConfigLayerData[] = []
   let exporting = $state(false)
   let exportError = $state('')
   let mathErrors = $state(0)
+  let refErrors = $state(0)
+  let showSymbols = $state(readFlag('symbols'))
   let lineCount = $state(1)
   let ready = $state(false)
 
@@ -39,6 +44,24 @@
   // Split ratio, remembered per machine.
   let split = $state(readSplit())
   let dragging = $state(false)
+
+  function readFlag(key: string): boolean {
+    try {
+      return localStorage.getItem(key) === '1'
+    } catch {
+      return false
+    }
+  }
+
+  function toggleSymbols(): void {
+    showSymbols = !showSymbols
+    try {
+      localStorage.setItem('symbols', showSymbols ? '1' : '0')
+    } catch {
+      // Not remembered: fine.
+    }
+    editor.focus()
+  }
 
   function readSplit(): number {
     try {
@@ -80,8 +103,10 @@
     headerHtml = result.headerHtml
     footerHtml = result.footerHtml
     lang = result.meta.lang
+    if (result.meta.paper.name !== paper.name) paper = result.meta.paper
     configErrors = result.configErrors
     mathErrors = result.mathErrors
+    refErrors = result.refErrors
     lineCount = editor.lineCount()
   }
 
@@ -205,6 +230,18 @@
       case 'export-pdf':
         await exportPdf()
         break
+      case 'insert-inline-math':
+        editor.insert('inline-math')
+        break
+      case 'insert-display-math':
+        editor.insert('display-math')
+        break
+      case 'insert-numbered-equation':
+        editor.insert('numbered-equation')
+        break
+      case 'toggle-symbols':
+        toggleSymbols()
+        break
     }
   }
 
@@ -295,7 +332,12 @@
 <div class="app" class:dragging>
   <main bind:this={main} style:--split={split}>
     <section class="pane source" aria-label="Markdown source">
-      <Editor bind:this={editor} onChange={handleChange} onScroll={handleEditorScroll} />
+      <div class="source-editor">
+        <Editor bind:this={editor} onChange={handleChange} onScroll={handleEditorScroll} />
+      </div>
+      {#if showSymbols}
+        <Symbols onInsert={(entry) => editor.insertLatex(entry)} onClose={toggleSymbols} />
+      {/if}
     </section>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
@@ -315,6 +357,7 @@
         {headerHtml}
         {footerHtml}
         {lang}
+        {paper}
         {configErrors}
         {lineCount} onScroll={handlePreviewScroll} onRendered={handleRendered} />
     </section>
@@ -327,10 +370,14 @@
     {#if mathErrors > 0}
       <span class="errors">{mathErrors} formula {mathErrors === 1 ? 'error' : 'errors'}</span>
     {/if}
+    {#if refErrors > 0}
+      <span class="errors">{refErrors} equation {refErrors === 1 ? 'reference' : 'references'} to fix</span>
+    {/if}
+    <button class="bar-button" class:on={showSymbols} onclick={toggleSymbols} title="Symbols (⌘⇧P)">Symbols</button>
     {#if exportError}
       <span class="errors" title={exportError}>PDF export failed</span>
     {/if}
-    <button class="export" onclick={exportPdf} disabled={exporting} title="Export PDF (⌘E)">
+    <button class="bar-button export" onclick={exportPdf} disabled={exporting} title="Export PDF (⌘E)">
       {exporting ? 'Exporting…' : 'Export PDF'}
     </button>
   </footer>
