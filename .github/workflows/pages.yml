@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'resources/getting-started/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -31,6 +32,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The sample exercises of the Getting started page come from the app's example library.
+      - name: Add the Getting started examples
+        run: |
+          mkdir -p site/examples/getting-started
+          cp "resources/getting-started/4 - Sample exercises/Free fall.md" site/examples/getting-started/free-fall-without-friction.md
+          cp "resources/getting-started/4 - Sample exercises/RC circuit.md" site/examples/getting-started/charging-a-capacitor.md
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
