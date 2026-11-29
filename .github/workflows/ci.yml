@@ -32,9 +32,19 @@ jobs:
         run: node scripts/check-syntax-reference.mjs --base "$BASE_SHA"
 
   test:
-    name: Type check, unit and end-to-end tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Linux and Windows: path separators, line endings and file handling differ, and the
+    # Windows installer is built from this code at every release.
+    name: Tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -52,15 +62,21 @@ jobs:
       # Electron needs unprivileged user namespaces for its sandbox, which Ubuntu 24.04
       # restricts by default, and a display (virtual, with Xvfb).
       - name: Allow the Electron sandbox
+        if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - name: End-to-end tests on the real app
+      - name: End-to-end tests on the real app (Linux)
+        if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum npm run test:e2e
+
+      - name: End-to-end tests on the real app (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:e2e
 
       - name: Keep screenshots and traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.name }}
           path: test-results/
           if-no-files-found: ignore
