@@ -75,3 +75,9 @@ The project website and user guide are available at
 The static files are in `site/`. Preview locally with `python3 -m http.server 8000 --directory site`.
 The Pages workflow publishes this directory when it changes on `main`. Downloads point to the
 latest GitHub release and do not require a website update for each new version.
+
+
+When changing the document syntax, update the [Syntax Reference](site/reference.html) with
+the keyword, its behavior, its syntax, and a working example. Pull request CI checks the
+reference when a syntax implementation file changes. Tagged release builds repeat the check
+against the previous reachable version tag before packaging the installers.

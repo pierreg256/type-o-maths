@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Look up Type-o-maths syntax for document settings, equations, images, units, and graphs.">
+  <title>Syntax Reference — Type-o-maths</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Type-o-maths, home"><img src="assets/mark.svg" width="36" height="36" alt="">Type-o-maths</a>
+      <nav aria-label="Main navigation">
+        <a href="guide.html">Guide</a>
+        <a href="reference.html" aria-current="page">Reference</a>
+        <a href="./#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap guide" id="main">
+    <header class="guide-intro">
+      <h1>Syntax Reference</h1>
+      <p>Look up Type-o-maths settings, markup, macros, and graph commands. For a first exercise, start with the <a href="guide.html">user guide</a>.</p>
+    </header>
+    <div class="guide-grid">
+      <nav class="guide-nav" aria-label="Reference contents">
+        <a href="#settings">Document settings</a>
+        <a href="#templates">Template placeholders</a>
+        <a href="#markdown">Equations and images</a>
+        <a href="#macros">Physics macros</a>
+        <a href="#units">Unit shortcuts</a>
+        <a href="#graphs">Graph keywords</a>
+        <a href="#expressions">Graph functions</a>
+      </nav>
+      <div class="guide-content">
+        <section id="settings">
+          <h2>Document settings</h2>
+          <p>Put settings between <code>---</code> lines at the top of the Markdown file, or in <code>typeomaths.yaml</code> without the delimiters. The document overrides folder settings. Header and footer slots merge individually. Use <code>false</code> or <code>null</code> to clear a whole header, footer, or slot.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Document settings</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>title</code></th><td>Document title. Its presence enables the title block by default.</td><td><code>title: text</code><br><code>title: Free Fall</code></td></tr>
+              <tr><th scope="row"><code>subtitle</code></th><td>Secondary title in the title block.</td><td><code>subtitle: text</code><br><code>subtitle: Uniform acceleration</code></td></tr>
+              <tr><th scope="row"><code>author</code></th><td>Author name in the title block.</td><td><code>author: text</code><br><code>author: Camille</code></td></tr>
+              <tr><th scope="row"><code>class</code></th><td>Class or group name next to the author.</td><td><code>class: text</code><br><code>class: Physics</code></td></tr>
+              <tr><th scope="row"><code>date</code></th><td>Date in the title block. An ISO date is displayed in the document language. today uses the current date.</td><td><code>date: YYYY-MM-DD | today | text</code><br><code>date: today</code></td></tr>
+              <tr><th scope="row"><code>titleblock</code></th><td>Shows or hides the title block.</td><td><code>titleblock: true | false</code><br><code>titleblock: false</code></td></tr>
+              <tr><th scope="row"><code>lang</code></th><td>Locale for formatted dates. Defaults to fr.</td><td><code>lang: locale</code><br><code>lang: en-GB</code></td></tr>
+              <tr><th scope="row"><code>decimal</code></th><td>Decimal separator for formatted numbers and graph tick labels. Defaults to a comma.</td><td><code>decimal: &quot;,&quot; | &quot;.&quot;</code><br><code>decimal: &quot;.&quot;</code></td></tr>
+              <tr><th scope="row"><code>paper</code></th><td>Page size and orientation. The default is A4 portrait. Format names are case-insensitive.</td><td><code>paper: A3 | A4 | A5 | Letter | Legal [portrait | landscape]</code><br><code>paper: A4 landscape</code></td></tr>
+              <tr><th scope="row"><code>header</code></th><td>Top running text. Use a map of slots or false to clear it. Empty by default.</td><td><code>header: {left: text, center: text, right: text} | false</code><br><code>header: {right: &quot;{author}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>footer</code></th><td>Bottom running text. By default the centered slot is &quot;{page} / {pages}&quot;.</td><td><code>footer: {left: text, center: text, right: text} | false</code><br><code>footer: {center: &quot;Page {page}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>left</code></th><td>Place text on the left of a running header or footer.</td><td><code>header: {left: text}</code><br><code>header: {left: &quot;{title}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>center</code></th><td>Center text in a running header or footer.</td><td><code>footer: {center: text}</code><br><code>footer: {center: &quot;{page} / {pages}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>right</code></th><td>Place text on the right of a running header or footer.</td><td><code>header: {right: text}</code><br><code>header: {right: &quot;{class}&quot;}</code></td></tr>
+            </tbody>
+          </table>
+        </section>        <section id="templates">
+          <h2>Template placeholders</h2>
+          <p>Use placeholders inside quoted header and footer strings. The preview estimates pagination, and the PDF supplies the final page numbers.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Template placeholders</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>{page}</code></th><td>Current PDF page number.</td><td><code>header or footer: &quot;{page}&quot;</code><br><code>footer: {center: &quot;Page {page}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>{pages}</code></th><td>Total PDF page count.</td><td><code>header or footer: &quot;{pages}&quot;</code><br><code>footer: {center: &quot;{page} / {pages}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>{today}</code></th><td>Current date formatted using lang.</td><td><code>header or footer: &quot;{today}&quot;</code><br><code>header: {right: &quot;{today}&quot;}</code></td></tr>
+              <tr><th scope="row"><code>{field}</code></th><td>Substitutes a scalar metadata value, including a custom key. Unknown names stay visible.</td><td><code>header or footer: &quot;{key}&quot;</code><br><code>header: {left: &quot;{author}&quot;}</code></td></tr>
+            </tbody>
+          </table>
+        </section>        <section id="markdown">
+          <h2>Equations and images</h2>
+          <p>Equation labels start with <code>eq:</code>. Use letters, digits, underscores, hyphens, dots, or colons in the name. File paths for local images are relative to the saved exercise.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Equations and images</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>$…$</code></th><td>Renders math within a line of text.</td><td><code>$expression$</code><br><code>$E = mc^2$</code></td></tr>
+              <tr><th scope="row"><code>$$…$$</code></th><td>Renders a standalone equation. Put the delimiters on their own lines for a multiline expression.</td><td><code>$$ expression $$</code><br><code>$$ z(t) = g t^2 / 2 $$</code></td></tr>
+              <tr><th scope="row"><code>{#eq:…}</code></th><td>Labels and automatically numbers a display equation.</td><td><code>$$ expression $$ {#eq:name}</code><br><code>$$ E = mc^2 $$ {#eq:energy}</code></td></tr>
+              <tr><th scope="row"><code>@eq:…</code></th><td>Links to a numbered equation by its label.</td><td><code>@eq:name</code><br><code>See equation @eq:energy.</code></td></tr>
+              <tr><th scope="row"><code>![…](…)</code></th><td>Inserts an image. A standalone image becomes a centered figure with its alt text as its caption.</td><td><code>![description](relative-path)</code><br><code>![Apparatus](images/setup.png)</code></td></tr>
+              <tr><th scope="row"><code>{width=…}</code></th><td>Sets an image width. Units are %, cm, mm, px, em or in. A bare number means percent.</td><td><code>![description](path){width=size}</code><br><code>![Apparatus](images/setup.png){width=65%}</code></td></tr>
+            </tbody>
+          </table>
+        </section>        <section id="macros">
+          <h2>Physics macros</h2>
+          <p>These commands extend KaTeX and go inside math delimiters. Square brackets in the derivative syntax show the literal optional order argument. Standard TeX commands such as <code>\frac</code> are covered by the <a href="https://katex.org/docs/supported.html">KaTeX function reference</a>.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Physics macros</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>\SI</code></th><td>Formats a numerical value with a unit.</td><td><code>\SI{value}{unit}</code><br><code>$\SI{9.81}{m.s^-2}$</code></td></tr>
+              <tr><th scope="row"><code>\unit</code></th><td>Formats a unit without a value.</td><td><code>\unit{unit}</code><br><code>$\unit{kg.m/s^2}$</code></td></tr>
+              <tr><th scope="row"><code>\num</code></th><td>Formats a number, scientific notation or an uncertainty.</td><td><code>\num{value}</code><br><code>$\num{6.02e23}$, $\num{2.0+-0.1}$</code></td></tr>
+              <tr><th scope="row"><code>\vec</code></th><td>Draws an arrow across the full argument.</td><td><code>\vec{symbol}</code><br><code>$\vec{AB}$</code></td></tr>
+              <tr><th scope="row"><code>\uvec</code></th><td>Draws a unit vector with the argument as a subscript.</td><td><code>\uvec{index}</code><br><code>$\uvec{x}$</code></td></tr>
+              <tr><th scope="row"><code>\norm</code></th><td>Surrounds its argument with double vertical bars.</td><td><code>\norm{expression}</code><br><code>$\norm{\vec{v}}$</code></td></tr>
+              <tr><th scope="row"><code>\abs</code></th><td>Surrounds its argument with absolute-value bars.</td><td><code>\abs{expression}</code><br><code>$\abs{x-1}$</code></td></tr>
+              <tr><th scope="row"><code>\dv</code></th><td>Ordinary derivative. One argument produces a derivative operator. The order is optional.</td><td><code>\dv[order]{function}{variable} or \dv[order]{variable}</code><br><code>$\dv[2]{x}{t}$</code></td></tr>
+              <tr><th scope="row"><code>\pdv</code></th><td>Partial derivative. One argument produces an operator. Two variables give a mixed second derivative.</td><td><code>\pdv[order]{function}{variable} or \pdv[order]{variable} or \pdv{function}{x}{y}</code><br><code>$\pdv{T}{x}{y}$</code></td></tr>
+              <tr><th scope="row"><code>\e</code></th><td>Upright e for Euler’s number.</td><td><code>\e</code><br><code>$\e^{-t}$</code></td></tr>
+              <tr><th scope="row"><code>\i</code></th><td>Upright imaginary unit.</td><td><code>\i</code><br><code>$1 + 2\i$</code></td></tr>
+              <tr><th scope="row"><code>\d</code></th><td>Upright differential symbol.</td><td><code>\d</code><br><code>$\int_0^1 x\,\d x$</code></td></tr>
+            </tbody>
+          </table>
+        </section>        <section id="units">
+          <h2>Unit shortcuts</h2>
+          <p>In <code>\unit</code> and <code>\SI</code>, join unit factors with a dot, a space, an asterisk, or <code>\cdot</code>. Use <code>^</code> for powers and <code>/</code> for denominator factors. For example, <code>\unit{m/s^2}</code> prints m·s⁻².</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Unit shortcuts</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>ohm, Ohm</code></th><td>Ohms.</td><td><code>\unit{ohm} or \unit{Ohm}</code><br><code>$\SI{220}{ohm}$</code></td></tr>
+              <tr><th scope="row"><code>deg, degC</code></th><td>Degrees of angle and degrees Celsius.</td><td><code>\SI{value}{deg} or \SI{value}{degC}</code><br><code>$\SI{30}{deg}$, $\SI{20}{degC}$</code></td></tr>
+              <tr><th scope="row"><code>arcmin, arcsec</code></th><td>Arcminutes and arcseconds.</td><td><code>\unit{arcmin} or \unit{arcsec}</code><br><code>$\SI{5}{arcmin}$, $\SI{10}{arcsec}$</code></td></tr>
+              <tr><th scope="row"><code>%</code></th><td>Percent sign in a unit.</td><td><code>\SI{value}{%}</code><br><code>$\SI{5}{%}$</code></td></tr>
+              <tr><th scope="row"><code>µ, u</code></th><td>Micro prefix. The ASCII u shortcut applies before m, s, g, A, V, F, H, L, mol, J, W, C, T, Pa and N.</td><td><code>\unit{µsymbol} or \unit{usymbol}</code><br><code>$\SI{10}{uF}$</code></td></tr>
+            </tbody>
+          </table>
+        </section>        <section id="graphs">
+          <h2>Graph keywords</h2>
+          <p>Graph blocks draw curves and measured points. In graph expressions, use a decimal point. The document’s <code>decimal</code> setting controls displayed tick labels.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Graph keywords</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>graph</code></th><td>Starts a fenced chart. Include at least one plot or points series.</td><td><code>three backticks followed by graph</code><br><code>See the complete block below.</code></td></tr>
+              <tr><th scope="row"><code>title</code></th><td>Sets the graph title. It can contain inline math.</td><td><code>title: text</code><br><code>title: Free fall</code></td></tr>
+              <tr><th scope="row"><code>x</code></th><td>Sets the independent variable (x by default), range and axis label.</td><td><code>x: variable from start to end, label &quot;text&quot;</code><br><code>x: t from 0 to 3, label &quot;t (s)&quot;</code></td></tr>
+              <tr><th scope="row"><code>y</code></th><td>Sets the vertical range and label. Omit the range for automatic scaling.</td><td><code>y: from start to end, label &quot;text&quot;</code><br><code>y: from 0 to 50, label &quot;z (m)&quot;</code></td></tr>
+              <tr><th scope="row"><code>from, to</code></th><td>Start and end of an axis range. The end must be greater than the start.</td><td><code>from start to end</code><br><code>x: t from 0 to 3</code></td></tr>
+              <tr><th scope="row"><code>label</code></th><td>Text for an axis or a series. Series labels appear in the legend and may contain inline math.</td><td><code>label &quot;text&quot;</code><br><code>plot: t^2, label &quot;$t^2$&quot;</code></td></tr>
+              <tr><th scope="row"><code>plot</code></th><td>Adds a curve using the x-axis variable.</td><td><code>plot: expression[, style options]</code><br><code>plot: g*t^2/2, dashed, color purple</code></td></tr>
+              <tr><th scope="row"><code>points</code></th><td>Adds discrete points. Coordinates can be constant expressions.</td><td><code>points: (x, y) (x, y)[, style options]</code><br><code>points: (0, 0) (1, 4.8), color red</code></td></tr>
+              <tr><th scope="row"><code>color, colour</code></th><td>Sets a series color. Names are blue, red, green, purple, orange, teal, black, gray and grey. Hex colors also work.</td><td><code>color name | #rgb | #rrggbb</code><br><code>plot: x^2, colour #55339a</code></td></tr>
+              <tr><th scope="row"><code>solid, dashed, dotted</code></th><td>Sets the curve stroke. Solid is the default.</td><td><code>plot: expression, solid | dashed | dotted</code><br><code>plot: sin(x), dotted</code></td></tr>
+              <tr><th scope="row"><code>grid</code></th><td>Controls the grid. It is shown by default.</td><td><code>grid: true | false</code><br><code>grid: off</code></td></tr>
+              <tr><th scope="row"><code>legend</code></th><td>Controls the legend for labeled series. It is enabled by default.</td><td><code>legend: true | false</code><br><code>legend: no</code></td></tr>
+              <tr><th scope="row"><code>false, no, off</code></th><td>Disables the grid or legend. These values are case-insensitive.</td><td><code>grid: false | no | off</code><br><code>legend: false</code></td></tr>
+              <tr><th scope="row"><code>width</code></th><td>Sets graph width. Units are %, cm, mm, px, em or in. A bare number means percent.</td><td><code>width: size</code><br><code>width: 70%</code></td></tr>
+              <tr><th scope="row"><code>name = …</code></th><td>Defines a constant for later expressions. Define it before any use in ranges or points.</td><td><code>name = constant-expression</code><br><code>g = 9.81</code></td></tr>
+              <tr><th scope="row"><code># or %</code></th><td>Starts a comment at the beginning of a graph line.</td><td><code># comment or % comment</code><br><code># Measured positions</code></td></tr>
+            </tbody>
+          </table>
+          <pre><code>```graph
+title: Free fall
+g = 9.81
+x: t from 0 to 3, label &quot;t (s)&quot;
+y: label &quot;z (m)&quot;
+plot: g*t^2/2, label &quot;$z(t)$&quot;, color purple
+points: (0, 0) (1, 4.8) (2, 19.9), label &quot;Measurements&quot;
+```</code></pre>
+        </section>        <section id="expressions">
+          <h2>Graph functions</h2>
+          <p>Expressions support <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>, parentheses and implicit multiplication such as <code>2t</code>. Use parentheses for function arguments and commas between arguments.</p>
+          <table class="syntax-table">
+            <caption class="visually-hidden">Graph functions</caption>
+            <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Syntax and example</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>pi, e</code></th><td>Constants π and Euler’s number.</td><td><code>pi | e</code><br><code>plot: e^(-x) * cos(2*pi*x)</code></td></tr>
+              <tr><th scope="row"><code>sin, cos, tan</code></th><td>Trigonometric functions. Angles use radians.</td><td><code>sin(x), cos(x), tan(x)</code><br><code>plot: sin(pi*x)</code></td></tr>
+              <tr><th scope="row"><code>asin, acos, atan</code></th><td>Inverse trigonometric functions. The result is in radians.</td><td><code>asin(x), acos(x), atan(x)</code><br><code>plot: atan(x)</code></td></tr>
+              <tr><th scope="row"><code>arcsin, arccos, arctan</code></th><td>Aliases for asin, acos and atan.</td><td><code>arcsin(x), arccos(x), arctan(x)</code><br><code>plot: arccos(x)</code></td></tr>
+              <tr><th scope="row"><code>atan2</code></th><td>Angle of the vector (x, y) in radians.</td><td><code>atan2(y, x)</code><br><code>plot: atan2(1, x)</code></td></tr>
+              <tr><th scope="row"><code>sinh, cosh, tanh</code></th><td>Hyperbolic functions.</td><td><code>sinh(x), cosh(x), tanh(x)</code><br><code>plot: tanh(x)</code></td></tr>
+              <tr><th scope="row"><code>exp</code></th><td>Exponential with base e.</td><td><code>exp(x)</code><br><code>plot: exp(-x)</code></td></tr>
+              <tr><th scope="row"><code>ln, log, log10, log2</code></th><td>Logarithms. ln is natural, log and log10 use base 10, and log2 uses base 2.</td><td><code>ln(x), log(x), log10(x), log2(x)</code><br><code>plot: ln(x)</code></td></tr>
+              <tr><th scope="row"><code>sqrt, cbrt</code></th><td>Square root and cube root.</td><td><code>sqrt(x), cbrt(x)</code><br><code>plot: cbrt(x)</code></td></tr>
+              <tr><th scope="row"><code>abs, sign</code></th><td>Absolute value and sign (−1, 0 or 1).</td><td><code>abs(x), sign(x)</code><br><code>plot: abs(x)</code></td></tr>
+              <tr><th scope="row"><code>floor, ceil, round</code></th><td>Round down, up or to the nearest integer.</td><td><code>floor(x), ceil(x), round(x)</code><br><code>plot: round(x)</code></td></tr>
+              <tr><th scope="row"><code>min, max</code></th><td>Minimum or maximum of 1 to 20 arguments.</td><td><code>min(a, b, …), max(a, b, …)</code><br><code>plot: max(0, min(x, 1))</code></td></tr>
+              <tr><th scope="row"><code>pow</code></th><td>Raises a value to a power, like ^.</td><td><code>pow(base, exponent)</code><br><code>plot: pow(x, 2)</code></td></tr>
+            </tbody>
+          </table>
+        </section>      </div>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <a class="brand" href="./"><img src="assets/mark.svg" width="28" height="28" alt="">Type-o-maths</a>
+    <a href="./#download">Download</a>
+    <a href="https://github.com/pierreg256/type-o-maths">GitHub repository</a>
+  </footer>
+</body>
+</html>
