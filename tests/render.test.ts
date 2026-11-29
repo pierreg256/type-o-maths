@@ -97,10 +97,10 @@ describe('numbered equations', () => {
 })
 
 describe('welcome document', () => {
-  it('renders with exactly the one intentional error', async () => {
+  it('renders without errors', async () => {
     const { WELCOME_DOCUMENT } = await import('../src/main/welcome')
     const { html, mathErrors, refErrors } = renderDocument(WELCOME_DOCUMENT)
-    expect(mathErrors).toBe(1)
+    expect(mathErrors).toBe(0)
     expect(refErrors).toBe(0)
     expect(html).toContain('<a class="eq-ref" href="#eq:newton">(1)</a>')
   })

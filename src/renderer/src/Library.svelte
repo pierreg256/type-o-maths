@@ -7,10 +7,11 @@
     currentPath: string | null
     onOpen: (path: string) => void
     onChoose: () => void
+    onFind: () => void
     /** A chapter or exercise was renamed or moved: `from` is now `to`. */
     onMoved: (from: string, to: string) => void
   }
-  let { library, currentPath, onOpen, onChoose, onMoved }: Props = $props()
+  let { library, currentPath, onOpen, onChoose, onFind, onMoved }: Props = $props()
 
   type Editing = { mode: LibraryAction['action']; path: string }
 
@@ -22,6 +23,10 @@
   let dropTarget = $state<string | null>(null)
   let input = $state<HTMLInputElement | undefined>()
   let messageTimer: ReturnType<typeof setTimeout> | undefined
+  let moveDialog = $state<HTMLDialogElement>()
+  let destination = $state('')
+  let moving = $state(false)
+  let moveError = $state('')
   let loadedRoot: string | null = null
 
   const sep = $derived(library.root?.includes('\\') ? '\\' : '/')
@@ -206,6 +211,33 @@
     dropTarget = folder
   }
 
+  function chapters(node: LibraryNode, prefix = ''): { path: string; label: string }[] {
+    if (node.kind !== 'folder') return []
+    const label = prefix + node.name
+    return [{ path: node.path, label }, ...(node.children ?? []).flatMap((child) => chapters(child, label + ' / '))]
+  }
+
+  async function moveCurrent(): Promise<void> {
+    if (!currentPath || !destination || moving) return
+    moving = true
+    const from = currentPath
+    try {
+      await moveEntry(from, destination)
+      moveDialog?.close()
+    } catch (err) {
+      moveError = errorText(err)
+    } finally {
+      moving = false
+    }
+  }
+
+  async function moveEntry(from: string, folder: string): Promise<void> {
+    const to = await window.api.moveEntry(from, folder)
+    expand(folder)
+    renameExpanded(from, to)
+    onMoved(from, to)
+  }
+
   async function onDrop(event: DragEvent, folder: string): Promise<void> {
     const from = event.dataTransfer?.getData(DRAG_TYPE)
     dropTarget = null
@@ -214,10 +246,7 @@
     event.stopPropagation()
     if (parentOf(from) === folder) return
     try {
-      const to = await window.api.moveEntry(from, folder)
-      expand(folder)
-      renameExpanded(from, to)
-      onMoved(from, to)
+      await moveEntry(from, folder)
     } catch (err) {
       showMessage(errorText(err))
     }
@@ -234,7 +263,7 @@
   {#if !library.root || !library.tree}
     <div class="library-empty">
       <p><strong>Library</strong></p>
-      <p>Keep all your exercises in one folder, with one sub-folder per chapter.</p>
+      <p>Choose a folder when you’re ready to organize your exercises by chapter.</p>
       <button class="primary" onclick={onChoose}>Choose Library Folder…</button>
     </div>
   {:else}
@@ -270,6 +299,31 @@
         >
       </button>
     </header>
+    <div class="library-tools">
+      <button class="bar-button" onclick={onFind}>Find Exercise…</button>
+      {#if currentPath && isWithin(currentPath, library.root)}
+        <button class="bar-button" onclick={() => {
+          destination = ''
+          moveError = ''
+          moveDialog?.showModal()
+        }}>Move to chapter…</button>
+      {/if}
+    </div>
+    <dialog class="modal export-review" bind:this={moveDialog} aria-labelledby="move-title">
+      <h2 id="move-title">Move exercise</h2>
+      <label for="chapter-destination">Destination chapter</label>
+      <select id="chapter-destination" bind:value={destination}>
+        <option value="">Choose a chapter</option>
+        {#each chapters(library.tree).filter((chapter) => !currentPath || chapter.path !== parentOf(currentPath)) as chapter (chapter.path)}
+          <option value={chapter.path}>{chapter.label}</option>
+        {/each}
+      </select>
+      {#if moveError}<p class="errors" role="alert">{moveError}</p>{/if}
+      <div class="modal-actions">
+        <button class="secondary" disabled={moving} onclick={() => moveDialog?.close()}>Cancel</button>
+        <button class="primary" disabled={!destination || moving} onclick={moveCurrent}>Move</button>
+      </div>
+    </dialog>
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -307,7 +361,7 @@
             aria-expanded={node.kind === 'folder' ? expanded.has(node.path) : undefined}
             tabindex="0"
             draggable={!renaming}
-            title={node.name}
+            title={node.title ? node.title + ' — ' + node.name : node.name}
             onclick={() => (node.kind === 'folder' ? toggle(node.path) : onOpen(node.path))}
             onkeydown={(e) => {
               if (e.key === 'Enter' && !renaming) node.kind === 'folder' ? toggle(node.path) : onOpen(node.path)
@@ -330,7 +384,7 @@
                 aria-label="New name"
               />
             {:else}
-              <span class="label">{node.name}</span>
+              <span class="label" aria-label={node.title ? node.title + ' — ' + node.name : undefined}>{node.title ?? node.name}</span>
             {/if}
           </div>
           {#if renaming && draftError}<div class="row-error" style:--depth={row.depth}>{draftError}</div>{/if}

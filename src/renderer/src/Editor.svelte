@@ -38,6 +38,13 @@
     if (view) insertEntry(view, entry)
   }
 
+  export function selectLine(index: number): void {
+    if (!view) return
+    const line = view.state.doc.line(Math.min(view.state.doc.lines, index + 1))
+    view.dispatch({ selection: { anchor: line.from, head: line.to }, scrollIntoView: true })
+    view.focus()
+  }
+
   export function focus(): void {
     view?.focus()
   }

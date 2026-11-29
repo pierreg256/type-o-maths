@@ -46,8 +46,11 @@ export function renderMath(source: string, displayMode: boolean, options: MathOp
     })
     result = { html, error: null }
   } catch (err) {
-    const message =
+    const detail =
       err instanceof katex.ParseError ? err.rawMessage : err instanceof NotationError ? err.message : String(err)
+    const message = detail.includes('Unexpected end of input in a macro argument')
+      ? 'A LaTeX argument is incomplete. Add its closing brace (}).'
+      : detail
     const tag = displayMode ? 'div' : 'span'
     result = {
       html:

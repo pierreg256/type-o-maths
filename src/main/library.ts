@@ -41,7 +41,9 @@ export async function readTree(root: string): Promise<LibraryNode> {
         if (HIDDEN_FOLDERS.has(entry.name)) continue
         folders.push({ name: entry.name, path, kind: 'folder', children: await walk(path) })
       } else if (entry.isFile() && MARKDOWN.test(entry.name)) {
-        files.push({ name: entry.name.replace(MARKDOWN, ''), path, kind: 'file' })
+        const content = await readFile(path, 'utf8').catch(() => '')
+        const title = titleOf(content)
+        files.push({ name: entry.name.replace(MARKDOWN, ''), path, kind: 'file', ...(title ? { title } : {}) })
       }
     }
     folders.sort((a, b) => compare(a.name, b.name))

@@ -125,6 +125,7 @@ async function download(): Promise<void> {
     }
     await rename(partial, target)
     downloadedPath = target
+    getWindow()?.webContents.send('update:available', info())
   } catch (err) {
     await rm(partial, { force: true })
     throw err
@@ -137,7 +138,7 @@ async function download(): Promise<void> {
  * Quits (saving the open exercise as on any quit), then starts the installer. If the
  * student cancels quitting, nothing is started.
  */
-function installAndQuit(): void {
+async function installAndQuit(quit: () => void): Promise<void> {
   const installer = downloadedPath
   if (!installer) throw new Error('The update has not been downloaded yet.')
   if (platform === 'win32') {
@@ -145,19 +146,18 @@ function installAndQuit(): void {
     installOnQuit = () => spawn(installer, [], { detached: true, stdio: 'ignore' }).unref()
   } else {
     // Finder shows the disk image; the student drags the app to Applications once it has quit.
-    void shell.openPath(installer)
+    const failure = await shell.openPath(installer)
+    if (failure) throw new Error(failure)
   }
-  const win = getWindow()
-  if (win) win.close()
-  else app.quit()
+  quit()
 }
 
-export function registerUpdater(windowGetter: () => BrowserWindow | null): void {
+export function registerUpdater(windowGetter: () => BrowserWindow | null, quit: () => void): void {
   getWindow = windowGetter
 
   ipcMain.handle('update:current', () => info())
   ipcMain.handle('update:download', () => download())
-  ipcMain.handle('update:install', () => installAndQuit())
+  ipcMain.handle('update:install', () => installAndQuit(quit))
   ipcMain.handle('update:open-page', () => {
     if (release) void shell.openExternal(`https://github.com/pierreg256/type-o-maths/releases/tag/v${release.version}`)
   })

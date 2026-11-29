@@ -10,6 +10,7 @@ const api: TypeOMathsApi = {
   setDocumentState: (state) => ipcRenderer.send('doc:state', state),
   closeConfirmed: () => ipcRenderer.send('app:close-confirmed'),
   loadConfig: (path) => ipcRenderer.invoke('doc:config', path),
+  revealExportedPdf: () => ipcRenderer.send('doc:reveal-pdf'),
   exportPdf: (source, documentPath) => ipcRenderer.invoke('doc:export-pdf', source, documentPath),
   getPrintJob: () => ipcRenderer.invoke('print:job'),
   printReady: (page) => ipcRenderer.send('print:ready', page),

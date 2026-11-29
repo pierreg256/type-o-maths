@@ -5,10 +5,7 @@ subtitle: Physics exercises in Markdown and LaTeX
 date: today
 ---
 
-The block between the two \`---\` lines at the top sets the title, author, date,
-header and footer of the PDF. Try adding a line \`author: Your Name\`.
-
-Write on the left, see the result on the right. Every change appears **instantly**.
+Try changing the exponent in $E = mc^2$ on the left. The result updates on the right.
 
 ## Maths
 
@@ -17,7 +14,6 @@ Display maths goes between double dollars:
 
 $$ z(t) = \\frac{1}{2} g t^2 + v_0 t + z_0 $$
 
-A mistake shows up in red without breaking the rest: $\\frac{1}{2$
 
 ## Help while typing
 

@@ -37,7 +37,7 @@ async function replaceSource(text: string): Promise<void> {
 
 test('shows the welcome document rendered on first launch', async () => {
   await expect(page.locator('.tom-title')).toHaveText('Welcome to Type-o-maths')
-  await expect(page.locator('.statusbar .errors')).toHaveText('1 formula error')
+  await expect(page.locator('.statusbar .errors')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/welcome.png' }).catch(() => undefined) // visual check only
 })
 
@@ -104,7 +104,7 @@ test('follows the dark appearance', async () => {
   await clickMenu('appearance-dark')
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    .toBe('rgb(27, 28, 31)')
+    .toBe('rgb(34, 32, 44)')
   // The page itself stays black on white.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet')!).backgroundColor)).toBe(
     'rgb(255, 255, 255)'
@@ -211,4 +211,13 @@ test('exports the paper size chosen in the front matter', async () => {
   await page.click('button.export')
   await expect.poll(() => existsSync(pdf), { timeout: 20_000 }).toBe(true)
   await expect.poll(async () => (await pdfText(pdf)).sizeMm, { timeout: 5_000 }).toEqual([279, 216])
+})
+
+test('reviews a malformed equation before PDF export', async () => {
+  await replaceSource('Before the formula.\n\nBroken $\\frac{1}{$')
+  await expect(page.locator('.statusbar .errors')).toHaveText('1 formula error')
+  await page.locator('button.export').click()
+  await page.getByRole('button', { name: 'Review errors' }).click()
+  await expect(page.locator('.cm-content')).toBeFocused()
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Broken')
 })

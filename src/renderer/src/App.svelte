@@ -34,6 +34,8 @@
   let configLayers: ConfigLayerData[] = []
   let exporting = $state(false)
   let exportError = $state('')
+  let exportedPath = $state('')
+  let exportReview = $state<HTMLDialogElement>()
   let mathErrors = $state(0)
   let refErrors = $state(0)
   let showSymbols = $state(readFlag('symbols'))
@@ -138,6 +140,8 @@
     }
   }
 
+  const isMac = navigator.platform.startsWith('Mac')
+  const shortcut = (mac: string, windows: string) => isMac ? mac : windows
   const fileName = $derived(path ? path.split(/[\\/]/).pop()! : 'Untitled')
   const statusLabel = $derived(
     status === 'saving'
@@ -147,8 +151,8 @@
         : status === 'unsaved'
           ? path
             ? 'Edited'
-            : 'Not saved yet — press ⌘S'
-          : 'Saved'
+            : shortcut('Not saved yet — press ⌘S', 'Not saved yet — press Ctrl+S')
+          : path ? 'Saved' : 'Not saved yet'
   )
 
   function isDirty(): boolean {
@@ -196,14 +200,25 @@
     scheduleRender()
   }
 
-  async function exportPdf(): Promise<void> {
-    if (exporting) return
-    // Settings may have changed since the document was opened.
-    await refreshConfig()
+  function reviewIssue(kind: 'math' | 'ref'): void {
+    const issue = main.querySelector(kind === 'math' ? '.tom-doc .math-error' : '.tom-doc .ref-error')
+    const line = issue?.closest('[data-line]') ?? issue?.previousElementSibling?.closest('[data-line]')
+    if (line instanceof HTMLElement && line.dataset.line) editor.selectLine(Number(line.dataset.line))
+    else editor.focus()
+  }
+
+  async function exportPdf(allowErrors = false): Promise<void> {
+    if (exporting || exportReview?.open) return
     exporting = true
     exportError = ''
     try {
-      await window.api.exportPdf(content, path)
+      await refreshConfig()
+      const result = renderDocument(content, configLayers)
+      if (!allowErrors && (result.mathErrors || result.refErrors)) {
+        exportReview?.showModal()
+        return
+      }
+      exportedPath = (await window.api.exportPdf(content, path)) ?? exportedPath
     } catch (err) {
       exportError = err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err)
     } finally {
@@ -379,6 +394,10 @@
   function endDrag(): void {
     if (!dragging) return
     dragging = false
+    storeSplit()
+  }
+
+  function storeSplit(): void {
     try {
       localStorage.setItem('split', String(split))
     } catch {
@@ -388,7 +407,7 @@
 
   function resetSplit(): void {
     split = 0.5
-    endDrag()
+    storeSplit()
   }
 
   onMount(() => {
@@ -425,6 +444,7 @@
     <Library
       bind:this={libraryPanel}
       {library}
+      onFind={() => (showQuickOpen = true)}
       currentPath={path}
       onOpen={(target) => void openPath(target)}
       onChoose={() => void chooseLibrary()}
@@ -440,12 +460,23 @@
         <Symbols onInsert={(entry) => editor.insertLatex(entry)} onClose={toggleSymbols} />
       {/if}
     </section>
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
     <div
       class="divider"
       role="separator"
       aria-orientation="vertical"
       aria-label="Resize panes"
+      tabindex="0"
+      aria-valuemin={20}
+      aria-valuemax={80}
+      aria-valuenow={Math.round(split * 100)}
+      onkeydown={(event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        split = event.key === 'Home' ? 0.2 : event.key === 'End' ? 0.8
+          : Math.min(0.8, Math.max(0.2, split + (event.key === 'ArrowLeft' ? -0.05 : 0.05)))
+        storeSplit()
+      }}
       onpointerdown={startDrag}
       onpointermove={drag}
       onpointerup={endDrag}
@@ -468,6 +499,7 @@
   {#if showUpdate && update}
     <UpdateDialog
       {update}
+      beforeInstall={settleChanges}
       received={updateReceived}
       total={updateTotal}
       onClose={() => {
@@ -488,33 +520,59 @@
     />
   {/if}
 
+  <dialog class="modal export-review" bind:this={exportReview} aria-labelledby="export-review-title">
+    <h2 id="export-review-title">Check equations before exporting</h2>
+    <p>The document contains a formula or equation reference that needs attention.</p>
+    <div class="modal-actions">
+      <button class="secondary" onclick={() => {
+        exportReview?.close()
+        reviewIssue(mathErrors ? 'math' : 'ref')
+      }}>Review errors</button>
+      <button class="primary" onclick={() => {
+        exportReview?.close()
+        void exportPdf(true)
+      }}>Export anyway</button>
+    </div>
+  </dialog>
+  {#if exportError || saveError || exportedPath}
+    <div class="operation-feedback" role="status">
+      {#if exportError}PDF export failed. {exportError}
+      {:else if saveError}Save failed. {saveError}
+      {:else}
+        <span>PDF saved to {exportedPath}</span>
+        <button class="bar-button" onclick={() => window.api.revealExportedPdf()}>Show in folder</button>
+      {/if}
+      <button class="bar-button" onclick={() => {
+        if (exportError) exportError = ''
+        else if (saveError) saveError = ''
+        else exportedPath = ''
+      }}>Dismiss</button>
+    </div>
+  {/if}
   <footer class="statusbar" class:hidden={!ready}>
     <button
       class="bar-button"
       class:on={showLibrary}
       onclick={toggleLibrary}
-      title="Library (⌘⇧L)"
+      title={shortcut('Library (⌘⇧L)', 'Library (Ctrl+Shift+L)')}
       aria-label="Show or hide the library">Library</button
     >
     <span class="file" title={path ?? ''}>{fileName}</span>
     <span class="status status-{status}" title={saveError}>{statusLabel}</span>
     <span class="spacer"></span>
     {#if mathErrors > 0}
-      <span class="errors">{mathErrors} formula {mathErrors === 1 ? 'error' : 'errors'}</span>
+      <button class="bar-button errors" onclick={() => reviewIssue('math')}>{mathErrors} formula {mathErrors === 1 ? 'error' : 'errors'}</button>
     {/if}
     {#if refErrors > 0}
-      <span class="errors">{refErrors} equation {refErrors === 1 ? 'reference' : 'references'} to fix</span>
+      <button class="bar-button errors" onclick={() => reviewIssue('ref')}>{refErrors} equation {refErrors === 1 ? 'reference' : 'references'} to fix</button>
     {/if}
     {#if update}
       <button class="bar-button update-button" onclick={() => (showUpdate = true)} title="A new version is available">
         Update to {update.version}
       </button>
     {/if}
-    <button class="bar-button" class:on={showSymbols} onclick={toggleSymbols} title="Symbols (⌘⇧P)">Symbols</button>
-    {#if exportError}
-      <span class="errors" title={exportError}>PDF export failed</span>
-    {/if}
-    <button class="bar-button export" onclick={exportPdf} disabled={exporting} title="Export PDF (⌘E)">
+    <button class="bar-button" class:on={showSymbols} onclick={toggleSymbols} title={shortcut('Symbols (⌘⇧P)', 'Symbols (Ctrl+Shift+P)')}>Symbols</button>
+    <button class="bar-button export" onclick={() => void exportPdf()} disabled={exporting} title={shortcut('Export PDF (⌘E)', 'Export PDF (Ctrl+E)')}>
       {exporting ? 'Exporting…' : 'Export PDF'}
     </button>
   </footer>

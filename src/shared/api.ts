@@ -31,6 +31,7 @@ export interface LibraryNode {
   name: string
   path: string
   kind: 'folder' | 'file'
+  title?: string
   children?: LibraryNode[]
 }
 
@@ -93,6 +94,8 @@ export interface TypeOMathsApi {
   closeConfirmed(): void
   /** `typeomaths.yaml` files that apply to a document, from the outermost folder inwards. */
   loadConfig(path: string | null): Promise<ConfigLayerData[]>
+  /** Shows the last exported PDF in Finder / Explorer. */
+  revealExportedPdf(): void
   /** Asks where to save, renders the PDF and opens it. Resolves to the PDF path, or null when cancelled. */
   exportPdf(source: string, documentPath: string | null): Promise<string | null>
   /** Print window only: the document to render. */

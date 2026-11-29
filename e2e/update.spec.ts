@@ -82,7 +82,7 @@ test('offers, downloads and checks a newer version', async () => {
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { level: 2 })).toHaveText('Type-o-maths 9.9.9 is available')
   await expect(dialog).toContainText('Images in exercises')
-  await expect(dialog).toContainText('You have version 0.3.1.')
+  await expect(dialog).toContainText(`You have version ${await app.evaluate(({ app }) => app.getVersion())}.`)
   await page.screenshot({ path: 'test-results/update.png' }).catch(() => undefined) // visual check only
 
   await dialog.getByRole('button', { name: 'Download update' }).click()
@@ -90,8 +90,22 @@ test('offers, downloads and checks a newer version', async () => {
   await expect(dialog).toContainText('Drag Type-o-maths onto the Applications folder')
   expect(existsSync(join(profile, 'updates', 'Type-o-maths-9.9.9-mac-arm64.dmg'))).toBe(true)
 
-  // Installing opens the disk image (stubbed here) and quits: no unsaved work in this test.
-  await app.evaluate(({ shell }) => {
+  // A cancellation must leave the downloaded installer ready and the edit intact.
+  await dialog.getByRole('button', { name: 'Later' }).click()
+  await page.locator('.cm-content').click()
+  await page.keyboard.insertText('Unsaved change')
+  await page.getByRole('button', { name: 'Update to 9.9.9' }).click()
+  await app.evaluate(({ dialog, shell }) => {
+    dialog.showMessageBox = async () => ({ response: 2, checkboxChecked: false })
+    shell.openPath = async () => 'Installer opened before confirmation'
+  })
+  const install = dialog.getByRole('button', { name: 'Quit and open installer' })
+  await install.click()
+  await expect(install).toBeEnabled()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+
+  await app.evaluate(({ dialog, shell }) => {
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
     shell.openPath = async () => ''
   })
   const exited = new Promise<void>((resolve) => app.process().once('exit', () => resolve()))

@@ -130,6 +130,8 @@ function buildMenu(): void {
         { id: 'file-save', label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
         { id: 'file-save-as', label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenu('save-as') },
         { type: 'separator' },
+        { id: 'file-export-pdf', label: 'Export PDF…', accelerator: 'CmdOrCtrl+E', click: () => sendMenu('export-pdf') },
+        { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },
@@ -278,6 +280,11 @@ function registerIpc(): void {
 
   ipcMain.handle('doc:config', (_event, path: unknown) => loadConfigLayers(knownPath(path)))
 
+  let lastExportedPdf: string | undefined
+  ipcMain.on('doc:reveal-pdf', (event) => {
+    if (event.sender === mainWindow?.webContents && lastExportedPdf) shell.showItemInFolder(lastExportedPdf)
+  })
+
   ipcMain.handle('doc:export-pdf', async (_event, source: string, path: unknown): Promise<string | null> => {
     if (!mainWindow) return null
     const documentPath = knownPath(path)
@@ -294,6 +301,7 @@ function registerIpc(): void {
     const layers = await loadConfigLayers(documentPath)
     const pdf = await renderPdf({ source, layers }, preloadPath(), (win) => loadRendererPage(win, 'print.html'))
     await writeAtomically(pdfPath, pdf)
+    lastExportedPdf = pdfPath
     if (!process.env.TOM_NO_OPEN) void shell.openPath(pdfPath)
     return pdfPath
   })
@@ -393,7 +401,10 @@ app.whenReady().then(() => {
   registerIpc()
   registerPrintIpc()
   registerLibraryIpc(libraryContext)
-  registerUpdater(() => mainWindow)
+  registerUpdater(() => mainWindow, () => {
+    closeConfirmed = true
+    app.quit()
+  })
   watchLibrary(libraryContext)
   buildMenu()
   createWindow()
