@@ -373,6 +373,14 @@ Chaque étape produit une version utilisable, testée par les enfants avant la s
 - Schémas de circuits / forces.
 - Signature de code et mises à jour automatiques.
 
+### À discuter
+- **Formatage à l'enregistrement (« format on save »)** : conversation à avoir avant toute
+  implémentation. Questions à trancher : faut-il reformater le Markdown et le LaTeX à chaque
+  enregistrement (sachant que l'enregistrement est automatique, une seconde après la frappe),
+  sur commande seulement, ou pas du tout ? Quelles règles (espaces autour des opérateurs,
+  alignement des `&` dans `aligned`, retours à la ligne, listes, tableaux) ? Comment éviter de
+  déplacer le curseur ou de modifier un texte en cours de saisie ?
+
 ---
 
 ## 6. Décisions de configuration
