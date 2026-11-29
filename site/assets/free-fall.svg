@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 140" role="img" aria-labelledby="title desc">
-  <title id="title">Positions d’une bille en chute libre</title>
-  <desc id="desc">L’axe z est orienté vers le bas. Les trois positions, relevées à intervalles de temps égaux, sont de plus en plus espacées.</desc>
+  <title id="title">Positions of a ball in free fall</title>
+  <desc id="desc">The z-axis points downward. The three positions are recorded at equal time intervals and get progressively farther apart.</desc>
   <g fill="none" stroke="#9d8eb6" stroke-width="1">
     <path d="M44 28h84m-84 22h84m-84 66h84" stroke-dasharray="3 4"/>
   </g>
