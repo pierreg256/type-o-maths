@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
 ### Added
 
 - `\newpage` alone on its line starts a new page, on screen and in the PDF.
@@ -138,7 +140,8 @@ Not published: the release build failed. Its changes are listed under 0.3.1.
 - Two-way scroll synchronisation and a resizable split.
 - Light and dark appearance, following the system by default.
 
-[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/pierreg256/type-o-maths/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/pierreg256/type-o-maths/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/pierreg256/type-o-maths/compare/v0.6.0...v0.7.1
 [0.7.0]: https://github.com/pierreg256/type-o-maths/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pierreg256/type-o-maths/compare/v0.5.0...v0.6.0
